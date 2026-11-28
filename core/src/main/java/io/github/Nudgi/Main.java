@@ -10,22 +10,27 @@ import com.badlogic.gdx.utils.ScreenUtils;
 
 import io.github.Nudgi.control.GameManager;
 import io.github.Nudgi.control.NetworkController;
+import io.github.Nudgi.entities.Board;
 import io.github.Nudgi.ui.StageManager;
+import io.github.Nudgi.ui.UIManager;
 
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class Main extends ApplicationAdapter {
     private Board board;
     private GameManager game;
     private NetworkController controller; 
+    private UIManager ui;
 
     @Override
     public void create() {
         int marginSize = 90;
         Vector2 windowSize = StageManager.getWorldSize();
         float boardSize = Math.min(windowSize.x, windowSize.y) - marginSize*2;
+        Vector2 boardPos = new Vector2(windowSize.x/2-boardSize/2,windowSize.y/2-boardSize/2);
 
-        board = new Board(new Vector2(windowSize.x/2-boardSize/2,windowSize.y/2-boardSize/2), boardSize, new Vector2(9,9));
-        game = new GameManager(board);
+        board = new Board(9, 9);
+        ui = new UIManager(board, boardSize, boardPos);
+        game = new GameManager(board, ui);
         controller = new NetworkController(game);
         game.setDispatcher(controller::fire);
         Gdx.input.setInputProcessor(STAGE);

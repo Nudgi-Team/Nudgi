@@ -58,12 +58,12 @@ public enum Direction {
         
         Direction value = this;
         for (int i = 0; i < n; i++) {
-            switch(value) {
-                case UP: value = LEFT; break;
-                case LEFT: value = DOWN; break;
-                case DOWN: value = RIGHT; break;
-                case RIGHT: value = UP; break;
-            }
+            value = switch(value) {
+                case UP    -> LEFT;
+                case LEFT  -> DOWN;
+                case DOWN  -> RIGHT;
+                case RIGHT -> UP;
+            };
         }
         return value;
     }   

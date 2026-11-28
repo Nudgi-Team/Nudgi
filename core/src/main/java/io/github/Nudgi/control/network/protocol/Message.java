@@ -19,7 +19,7 @@ import java.util.function.Supplier;
  * # Overview
  * <p>
  * A Message consists of a header and a payload, where:
- * - The header consists of the Message category (determined
+ * - The header consists of a Message category (determined
  * by the concrete class type) and its {@link SourceContext}.
  * - The payload consists of the data (fields) being sent as part of the Message.
  * <p>
@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  * who sent the message. This avoids asymmetric, bidirectional messages from having to
  * declare two separate classes for the same kind of event.
  * <p>
- * # Subclassing Requirements
+ * # Subclassing
  * <p>
  * ## General
  * <p>
@@ -95,17 +95,16 @@ import java.util.function.Supplier;
  * <p>
  * ### Contextual Values
  * If a value in your subclass is contextual (i.e. its presence depends on the SourceContext of the message),
- * you should emit a {@link Message.ContextMismatchException} whenever a getter is invoked
- * for a contextual value that is not present in the current context. See the {@link Message.Contextual Contextual API}
+ * you should emit a {@link Message.ContextMismatchException} whenever an attempt is made to access
+ * a contextual value that is not present in the current context. See the {@link Message.Contextual Contextual API}
  * for an implementation of such.
  * <p>
  * By definition, only subclasses taking Option 2 above may have contextual values.
  * 
- * @version 1.1
+ * @version 1.2
  * @see Notification
  * @see Message#toString()
  * @see Message#deserialize(String)
- * @java 17
  */
 public abstract sealed class Message
 permits BoardMessage, PlayerMovedMessage, ShiftMessage,
@@ -127,16 +126,19 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
     private static final Map<Class<? extends Message>, String> CLASS_TO_STR = new HashMap<>();
     private static final Map<String, Class<? extends Message>> STR_TO_CLASS = new HashMap<>();
 
+    @SuppressWarnings("unchecked")
+    private static <T> List<Class<? extends T>> permittedSubclassesOf(Class<T> clazz) {
+        return List.of((Class<? extends T>[])clazz.getPermittedSubclasses());
+    }
+
     static {
-        @SuppressWarnings("unchecked")
-        var initialSubclasses = List.of((Class<? extends Message>[])Message.class.getPermittedSubclasses());
-     
+        var initialSubclasses = permittedSubclassesOf(Message.class);
         var processing = new ArrayDeque<>(initialSubclasses);
+        
         while (!processing.isEmpty()) {
             var element = processing.pop();
             if (element.isSealed()) {
-                @SuppressWarnings("unchecked")
-                var additional = List.of((Class<? extends Message>[])element.getPermittedSubclasses());
+                var additional = permittedSubclassesOf(element);
                 processing.addAll(additional);
                 continue;
             }
@@ -200,10 +202,9 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
     }
 
 
-    private static Header extractHeader(String input) {
-        String[] fullArgs = input.split(DELIMITER_STR, -1);
+    private static Header extractHeader(String[] fullArgs) {
         if (fullArgs.length < 2) {
-            throw new IllegalArgumentException(input + " does not correspond to a valid Message");
+            throw new IllegalArgumentException("Insufficient fields to construct header");
         }
         return new Header(
             fullArgs[0],
@@ -213,14 +214,14 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
 
 
     /**
-     * Constructs a new Message based on the supplied serialized input, using
-     * the corresponding Message's deserialization constructor.
+     * Constructs a new Message based on the supplied serialized input. 
      * @param input the serialized form of the complete Message.
      * @return the new Message, populated with any data the serialized input contained.
      * @throws NotAMessageException if the input does not correspond to a valid Message (i.e.
      * it does not have a valid Message header).
-     * @throws ExceptionInDeserializerException if an exception is thrown in the Message's
-     * deserialization constructor.
+     * @throws ExceptionInDeserializerException if the input was identified as a Message, but
+     * an exception was thrown when the corresponding Message 
+     * attempted to deserialize the payload.
      * @throws IllegalStateException if an unexpected internal error occurs.
      * @throws NullPointerException if {@code input == null}
      * @see MessageDeserializationException
@@ -229,24 +230,33 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
         String[] fullArgs = input.split(DELIMITER_STR, -1);
         Header header;
         try { 
-            header = extractHeader(input);
+            header = extractHeader(fullArgs);
         }
         catch (IllegalArgumentException e) {
-            throw new NotAMessageException(e.getMessage(), e);
+            throw new NotAMessageException(e.getMessage(), input, e);
         }
 
-        String[] args = new String[fullArgs.length-2];
-        System.arraycopy(fullArgs, 2, args, 0, args.length);
+        String[] args = Arrays.copyOfRange(fullArgs, 2, fullArgs.length);
    
         return asDeserialized(header, args);
     }
 
-
+    /**
+     * Returns the String uniquely identifying the category, or message type,
+     * of this Message. The exact format is unspecified.
+     * @return A string representing the type of this Message.
+     * @implNote The current implementation returns a String equal to the concrete subclass's
+     * {@link Class#getSimpleName() simple name}.
+     */
     public final String getCategory() {
-        return header.category();
+        return header.category(); 
     }
 
-
+    /**
+     * Returns the context of this message, representing where
+     * this message is capable of coming from, in its current contextual state.
+     * @return The {@link SourceContext context} of this message.
+     */
     public final SourceContext getSource() {
         return header.source();
     }
@@ -276,6 +286,8 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
      * @return a new array containing the lengths of
      * all provided arrays if {@code prependLengths} is {@code true}, followed by
      * each String value within each element of {@code arrays}, in the order provided.
+     * @throws NullPointerException if {@code arrays == null} or any element in {@code arrays}
+     * is {@code null}
      * @apiNote The prependLengths argument is designed for use with {@link #slice(String[], int)},
      * the inverse of this method. When using this parameter alongside {@code slice},
      * the {@code numSlices} parameter in that method should always be the number 
@@ -309,7 +321,11 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
      * @param numSlices the amount of times to slice.
      * @return a sliced version of the serialized input. An additional array is returned
      * as the last element containing any remaining values in {@code args} after slicing,
-     * which may be empty. Each of these arrays is always a copy of a subset of args.
+     * which may be empty. Each of these arrays is always a copy of a subset of {@code args}.
+     * @throws ArrayIndexOutOfBoundsException if the sum of all length prefixes
+     * exceeds {@code args.length - numSlices}. Note that {@link IllegalArgumentException}
+     * may also be thrown instead of this exception.
+     * @throws NullPointerException if {@code args == null}
      * @apiNote This is the inverse of {@link #concat(boolean, String[][])}, which
      * is capable of providing the required length prefixes automatically. When
      * using this method where all of the following hold:
@@ -346,7 +362,7 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
 
 
     /**
-     * Generates a complete serialized string representation for this message, suitable
+     * Generates a complete, serialized string representation for this message, suitable
      * for network transfer.
      * @return The String representation of this Message.
      * @throws BadMessageException if the String representation of this Message is
@@ -497,12 +513,20 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
      * be recognized as a Message.
      */
     public static non-sealed class NotAMessageException extends MessageDeserializationException {
+        private final String offendingInput;
+
         public NotAMessageException(String message) {
             super(message);
+            offendingInput = null;
         }
 
-        public NotAMessageException(String message, Throwable cause) {
+        public NotAMessageException(String message, String offendingInput, Throwable cause) {
             super(message, cause);
+            this.offendingInput = offendingInput;
+        }
+
+        public String getOffendingInput() {
+            return offendingInput;
         }
     }
 
@@ -521,9 +545,11 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
 
     private record Header(String category, SourceContext source) {
         Header { 
-            Objects.requireNonNull(category);
+            Objects.requireNonNull(category); // should not happen
             Objects.requireNonNull(source);
-            if (STR_TO_CLASS.get(category) == null) { throw new IllegalArgumentException("Invalid category " + category); }
+            if (STR_TO_CLASS.get(category) == null) { 
+                throw new IllegalArgumentException("Invalid category " + category);
+            }
         }
 
         private Class<? extends Message> categoryAsClass() {

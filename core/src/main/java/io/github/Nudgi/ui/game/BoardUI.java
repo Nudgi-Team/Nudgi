@@ -2,42 +2,389 @@ package io.github.Nudgi.ui.game;
 
 import static io.github.Nudgi.ui.StageManager.STAGE;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-import io.github.Nudgi.Board;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Action;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
+import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.utils.Scaling;
+
+import io.github.Nudgi.Direction;
+import io.github.Nudgi.entities.Board;
+import io.github.Nudgi.entities.Enemy;
 import io.github.Nudgi.entities.Player;
-import io.github.Nudgi.entities.PlayerManager;
+import io.github.Nudgi.entities.PowerUp;
 import io.github.Nudgi.entities.ShiftID;
+import io.github.Nudgi.entities.Tile;
+import io.github.Nudgi.entities.TileInfo;
+import io.github.Nudgi.entities.TreasureManager;
+import io.github.Nudgi.entities.Tile.TransitionInfo.*;
+import io.github.Nudgi.entities.Tile.TransitionInfo;
+import io.github.Nudgi.ui.ComposedActions;
+import io.github.Nudgi.ui.OnClickListener;
 import io.github.Nudgi.ui.Showable;
+import io.github.Nudgi.ui.UIService;
 
-public class BoardUI implements Showable {
+public final class BoardUI implements Disposable, Showable {
+    private final Texture highlight = new Texture("highlight.png");
+    private final Texture arrowTexture = new Texture("Arrow.png");
+    private final Texture playerTexture = new Texture("Player.png");
+    private final Texture powerTexture = new Texture("Arrow.png");
+    private final Map<TileSprite, Texture> tileTextures = TileSprite.load();
+
     private final Board boardState;
-    private IntConsumer tileListener = _ -> {};
-    private Consumer<ShiftID> arrowListener = _ -> {};
+    private final float tileSize;
+    private final Vector2 position;
 
-    public BoardUI(Board board) {
+    private final Map<Tile, TileUI> tileUIElements = new HashMap<>();
+    private final List<ArrowUI> arrowUIElements;
+    private final List<Label> treasureUIElements;
+
+    public BoardUI(Board board, float boardSize, Vector2 basePosition) {
         boardState = board;
-        board.forEachTile((_, tile) -> tile.addListeners(() -> tileListener.accept(tile.getID())));
-        board.forEachArrow(arrow -> arrow.addListeners(() -> arrowListener.accept(arrow.getID())));
+
+        // Keep all tiles square while still fitting on the screen
+        Vector2 gridSize = board.getGridSize();
+        tileSize = boardSize / Math.max(gridSize.x, gridSize.y);
+        this.position = calcPosition(boardSize, basePosition, gridSize);
+        arrowUIElements = builder(board.getArrows(), ArrowUI::new);
+        treasureUIElements = builder(List.of(TreasureManager.getTreasureIDs()), BoardUI::generateTreasureLabel);
+
+        List<TileUI> tileUIs = builder(board.getTiles(), TileUI::new);
+        tileUIs.forEach(ui -> tileUIElements.put(ui.tile(), ui));
+
+        boardState.onTileMoved(info -> tileUIElements.get(info.tile()).updatePos(info.pos()));
+    }
+
+    private static Label generateTreasureLabel(int treasureKind) {
+        Label tLabel = UIService.createLabel("T" + (treasureKind+1));
+        tLabel.setFontScale(0.7f);
+        tLabel.setAlignment(Align.center);
+        tLabel.setColor(Color.YELLOW);
+        return tLabel;
+    }
+
+    private static <E, T> List<T> builder(List<E> startingElements, Function<E, T> build) {
+        return startingElements.stream()
+            .map(build)
+            .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private Vector2 calcPosition(float boardSize, Vector2 baseBoardPos, Vector2 gridSize) {
+        // Keep board in the center of the screen
+        float boardWidth  = tileSize * gridSize.x;
+        float boardHeight = tileSize * gridSize.y;
+        return new Vector2(
+            baseBoardPos.x + (boardSize - boardWidth)  / 2f,
+            baseBoardPos.y + (boardSize - boardHeight) / 2f
+        );
+    }
+
+    /**
+     * Returns an unmodifiable List containing all currently selected tiles.
+     * These tiles show a highlight on the user's screen.
+     * @return a List containing all selected tiles.
+     */
+    public List<Tile> getSelectedTiles() {
+        return tileUIElements.values().stream()
+            .filter(TileUI::isSelected)
+            .map(TileUI::tile)
+            .toList();
+    }
+
+    public void selectTiles(List<Tile> tiles) {
+        tiles.stream()
+            .map(tileUIElements::get)
+            .forEach(TileUI::select);
+    }
+
+    public void onTileClicked(IntConsumer action) {
+        for (var tileUI : tileUIElements.values()) {
+            tileUI.listener.switchAction(_ -> action.accept(tileUI.tile.getID()));
+        }
+    }
+
+    public void onArrowClicked(Consumer<ShiftID> action) {
+        for (var arrowUI : arrowUIElements) {
+            arrowUI.listener.switchAction(_ -> action.accept(arrowUI.shiftArrowID));
+        }
+    }
+
+    public void clearSelectedTiles() {
+        tileUIElements.values().forEach(TileUI::unselect);
     }
 
     @Override 
     public void show() {
-        for (Player player: PlayerManager.getPlayers()) {
-            float tileSize = boardState.getTileSize();
-            player.setSizeSquare(tileSize*0.9f);
+        tileUIElements.values().forEach(TileUI::show);
+        arrowUIElements.forEach(ArrowUI::show);
+    }
+
+    @Override 
+    public void dispose() {
+        highlight.dispose();
+        arrowTexture.dispose();
+        playerTexture.dispose();
+        powerTexture.dispose();
+        tileTextures.values().forEach(Texture::dispose);
+        tileUIElements.clear();
+        arrowUIElements.clear();
+        treasureUIElements.clear();
+    }    
+
+    /**
+     * Converts a position on the board grid to a world position for rendering.
+     * @param gridPos
+     * @return the world position equivalent of the argument.
+     */
+    private Vector2 toWorldPos(Vector2 gridPos) {
+        return gridPos.cpy().scl(tileSize).add(position);
+    }
+
+    private class TileUI implements Showable {
+        static final float BASE_SPRITE_TIME = 0.8f;
+        final Tile tile;
+
+        final Stack tileGraphics = new Stack();
+        final Image highlightedImage = new Image(highlight);
+        final Image tileImage;
+        final OnClickListener listener = new OnClickListener();
+
+        final Entity<Image> playerImage = new Entity<>();
+        final Entity<Image> powerUpImage = new Entity<>();
+        final Entity<Label> treasureImage = new Entity<>();
+        final Entity<Image> enemyImage = new Entity<>();
+
+        TileUI(TileInfo info) {
+            tile = info.tile();
+            tileImage = new Image(tileTextures.get(selectSprite()));
+
+            tile.onEntityTransition(this::handleEntityTransition);
+
+            tileGraphics.add(tileImage);
+            tileGraphics.add(highlightedImage);
+            tileGraphics.addListener(listener);
+
+            tileGraphics.setWidth(tileSize);
+            tileGraphics.setHeight(tileSize);
+
+            tileImage.setRotation(tile.getRotation()*90);
+            tileImage.setScaling(Scaling.stretch);
+            tileImage.setOrigin(tileSize/2, tileSize/2);
+            tileImage.toBack();
+
+            highlightedImage.setScaling(Scaling.stretch);
+            highlightedImage.setVisible(false);
+
+            updatePos(info.pos());
         }
-        
-        boardState.forEachTile((_, tile) -> STAGE.addActor(tile.getActor()));
-        boardState.forEachArrow(arrow -> STAGE.addActor(arrow.getActor()));
+
+        Tile tile() {
+            return tile;
+        }
+
+        void updatePos(Vector2 gridPos) {
+            Vector2 pos = toWorldPos(gridPos);
+            tileGraphics.setPosition(pos.x, pos.y); // TODO this can be replaced with an animation
+        }
+
+        @Override 
+        public void show() {
+            STAGE.addActor(tileGraphics);
+        }
+
+        boolean isSelected() {
+            return highlightedImage.isVisible();
+        }
+
+        void select() {
+            highlightedImage.setVisible(true);
+        }
+
+        void unselect() {
+            highlightedImage.setVisible(false);
+        }
+
+        List<Entity<?>> findPresentEntities() {
+            return Stream.<Entity<?>>of(playerImage, powerUpImage, treasureImage, enemyImage)
+                .filter(Entity::isPresent)
+                .toList();
+        }
+
+        void flickerDisplayCheck() {
+            var presentEntities = findPresentEntities();
+            if (presentEntities.size() < 2) {
+                presentEntities.forEach(Entity::removeFlicker);
+                return;
+            }
+            
+            Action[] flickers = ComposedActions.multiFlicker(BASE_SPRITE_TIME, presentEntities.size());
+            for (int i = 0; i < presentEntities.size(); i++) {
+                var entity = presentEntities.get(i);
+                entity.activateFlicker(flickers[i]);
+            }
+        }
+
+        void spawnPlayer(Player player) {
+            playerImage.init(new Image(playerTexture));
+            playerImage.actor.setAlign(Align.center);
+        }
+
+        void spawnPowerUp(PowerUp powerUp) {
+            powerUpImage.init(new Image(powerTexture));
+            powerUpImage.actor.setAlign(Align.center);
+        }
+
+        void spawnTreasure(int treasure) {
+            treasureImage.init(treasureUIElements.get(treasure));
+        }
+
+        void spawnEnemy(Enemy enemy) {
+            // TODO spawn enemy
+        }
+
+        void handleEntityTransition(TransitionInfo info) {
+            switch(info) {
+                case PlayerTransition(var player, var added)     when added -> spawnPlayer(player);
+                case EnemyTransition(var enemy, var added)       when added -> spawnEnemy(enemy);
+                case PowerUpTransition(var powerUp, var added)   when added -> spawnPowerUp(powerUp);
+                case TreasureTransition(var treasure, var added) when added -> spawnTreasure(treasure);
+
+                case PlayerTransition _  when !tile.hasPlayer() -> playerImage.nullify();
+                case PlayerTransition _   -> {}
+                case EnemyTransition _    -> enemyImage.nullify();
+                case PowerUpTransition _  -> powerUpImage.nullify();
+                case TreasureTransition _ -> treasureImage.nullify();
+            }
+        }
+
+        TileSprite selectSprite() {
+            return switch(tile.getPathCount()){
+                case 2 -> (tile.isStraight()) ? TileSprite.STRAIGHT : TileSprite.CORNER;
+                case 3 -> TileSprite.THREE_WAY;
+                case 4 -> TileSprite.FOUR_WAY;
+                default -> TileSprite.EMPTY;
+            };
+        }
+
+        private class Entity<A extends Actor> {
+            A actor;
+            Action flicker;
+
+            void init(A newActor) {
+                if (actor == null) {
+                    actor = newActor;
+                    tileGraphics.addActor(newActor);
+                }
+                flickerDisplayCheck();
+            }
+
+            void nullify() {
+                tileGraphics.removeActor(actor);
+                actor = null;
+                flickerDisplayCheck();
+            }
+
+            // Only callable when present.
+            void activateFlicker(Action flickerAction) {
+                if (flicker != null) { 
+                    removeFlicker();
+                }
+                flicker = flickerAction;
+                actor.addAction(flicker);
+            }
+
+            void removeFlicker() {
+                actor.removeAction(flicker);
+                actor.setVisible(true);
+                flicker = null;
+            }
+
+            boolean isPresent() {
+                return actor != null;
+            }
+        }
     }
 
-    public void onTileClicked(IntConsumer action) {
-        tileListener = action;
+    private class ArrowUI implements Showable {
+        final ShiftID shiftArrowID;
+
+        final Image arrowImage;
+        final OnClickListener listener = new OnClickListener();
+
+        ArrowUI(ShiftID id) {
+            shiftArrowID = id;
+            arrowImage = new Image(arrowTexture);
+
+            Vector2 worldPos = toWorldPos(getArrowGridPos(shiftArrowID));
+            arrowImage.setPosition(worldPos.x, worldPos.y);
+            arrowImage.setSize(tileSize, tileSize);
+            arrowImage.setOrigin(tileSize/2, tileSize/2);
+            arrowImage.setRotation(shiftArrowID.dir().degrees());
+            arrowImage.addListener(listener);
+        }
+
+        @Override 
+        public void show() {
+            STAGE.addActor(arrowImage);
+        }
+
+        Vector2 getArrowGridPos(ShiftID id) {
+            Direction dir = id.dir().inverse(); // "LEFT" arrows appear on the right, and so on.
+            int index = id.index();
+
+            Vector2 pos = dir.vector();
+            Vector2 gridSize = boardState.getGridSize();
+            if (pos.x > 0 || pos.y > 0) {
+                pos.scl(dir.isVertical() ? gridSize.y : gridSize.x);
+            }
+            if (dir.isVertical()) {
+                pos.add(index, 0);
+            }
+            else {
+                pos.add(0, index);
+            }
+            
+            return pos;
+        }
     }
 
-    public void onarrowClicked(Consumer<ShiftID> action) {
-        arrowListener = action;
+    private enum TileSprite {
+        EMPTY ("EmptyTile.png"),
+        STRAIGHT ("StraightTile.png"),
+        CORNER ("BentTile.png"),
+        THREE_WAY ("ForkTile.png"),
+        FOUR_WAY ("FourWayTile.png");
+
+        final String path;
+
+        private TileSprite(String path) {
+            this.path = path;
+        }
+
+        static Map<TileSprite, Texture> load() {
+            Map<TileSprite, Texture> textures = new EnumMap<>(TileSprite.class);
+            for (var sprite: values()) {
+                textures.put(sprite, new Texture(sprite.path));
+            }
+            return textures;
+        }
     }
+
 }

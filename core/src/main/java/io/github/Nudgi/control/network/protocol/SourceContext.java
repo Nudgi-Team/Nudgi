@@ -1,7 +1,8 @@
 package io.github.Nudgi.control.network.protocol;
 
  /**
- * Represents the source context of a message, or where this message came from.
+ * Represents the source context of a message, or where this message could plausibly
+ * have come from with its active fields.
  * The server receives messages sourced from clients, and vice versa.
  * <p>
  * Used by subclasses of Message for conditional logic in asymmetric, bidirectional messages.

@@ -57,8 +57,8 @@ public class LobbyUI implements Disposable, Showable {
     }
 
     private void update() {
-        playerCountLabel.setText(PlayerManager.getPlayers().length + " players");
-        toggleStartButton(PlayerManager.getYourself().isHost() && PlayerManager.getPlayers().length >= 2);
+        playerCountLabel.setText(PlayerManager.getPlayers().size() + " players");
+        toggleStartButton(PlayerManager.getYourself().isHost() && PlayerManager.getPlayers().size() >= 2);
     }
 
     private void toggleStartButton(boolean visible) {

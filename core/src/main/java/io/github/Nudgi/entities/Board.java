@@ -1,53 +1,32 @@
-package io.github.Nudgi;
+package io.github.Nudgi.entities;
 
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
 
-import io.github.Nudgi.entities.Player;
-import io.github.Nudgi.entities.PowerUp;
-import io.github.Nudgi.entities.PowerUpTileInfo;
-import io.github.Nudgi.entities.ShiftArrow;
-import io.github.Nudgi.entities.Tile;
-import io.github.Nudgi.entities.TileInfo;
-import io.github.Nudgi.entities.TreasureTileInfo;
-import io.github.Nudgi.entities.ShiftID;
+import io.github.Nudgi.Corner;
+import io.github.Nudgi.Direction;
 
 public class Board {
     private final Tile[][] tiles;
-    private final Vector2 position;
     private final Vector2 gridSize;
-    private final float tileSize;
-    private final Map<Direction, ShiftArrow[]> arrows = new EnumMap<>(Direction.class);
+    private final Map<Direction, ShiftID[]> arrows = new EnumMap<>(Direction.class);
 
-    public Board(Vector2 _position, float _size, Vector2 _gridSize){
-        gridSize = _gridSize;
-        // Keep all tiles square while still fitting on the screen
-        tileSize = _size / Math.max(gridSize.x, gridSize.y);
-        tiles = new Tile[(int) gridSize.x][(int) gridSize.y];
+    private Consumer<TileInfo> tileMovedListener = _ -> {};
 
-        // Keep board in the center of the screen
-        float boardWidth  = tileSize * gridSize.x;
-        float boardHeight = tileSize * gridSize.y;
-        position = new Vector2(
-            _position.x + (_size - boardWidth)  / 2f,
-            _position.y + (_size - boardHeight) / 2f
-        );
+    public Board(int sizeX, int sizeY){
+        gridSize = new Vector2(sizeX, sizeY);
+        tiles = new Tile[(int)gridSize.x][(int)gridSize.y];
         generateBoard();
         generateArrows();
-        forEachTile((pos, target) -> {
-            Vector2 worldPos = toWorldPos(pos);
-            target.setGraphics(worldPos.x, worldPos.y, tileSize, tileSize);
-        });
     }
 
     private void generateBoard(){
         int id = 0;
+        int freeTileCount = (int)(gridSize.x * gridSize.y) - 4; // exclude corners
+
         for(int x = 0; x < gridSize.x; x++){
             for(int y = 0; y < gridSize.y; y++){
                 id++;
@@ -56,7 +35,10 @@ public class Board {
                     tiles[x][y] = new Tile(y == 0, y != 0, x == 0, x != 0, id);
                     continue;
                 }
-                tiles[x][y] = new Tile(id);
+                tiles[x][y] = new Tile(id, freeTileCount > TreasureManager.TREASURE_COUNT);
+                if (tiles[x][y].empty()) {
+                    freeTileCount--;
+                }
             }
         }
     }
@@ -65,96 +47,71 @@ public class Board {
         return (int)(dir.isVertical() ? gridSize.x - 2 : gridSize.y - 2);
     }
 
-    private Vector2 getArrowGridPos(ShiftArrow arrow) {
-        ShiftID id = arrow.getID();
-        Direction dir = id.dir().inverse(); // "LEFT" arrows appear on the right, and so on.
-        int index = id.index();
-
-        Vector2 pos = dir.vector();
-        if (pos.x > 0 || pos.y > 0) {
-            pos.scl(dir.isVertical() ? gridSize.y : gridSize.x);
-        }
-        if (dir.isVertical()) {
-            pos.add(index, 0);
-        }
-        else {
-            pos.add(0, index);
-        }
-        
-        return pos;
-    }
-
     private void generateArrows() {
         // Based on the direction that the arrow is facing.
         for (Direction dir: Direction.values()) {
             int bounds = getArrowBounds(dir);
-            ShiftArrow[] arr = new ShiftArrow[bounds];
+            ShiftID[] arr = new ShiftID[bounds];
 
             for (int i = 0; i < bounds; i++) {
-                arr[i] = new ShiftArrow(new ShiftID(i+1, dir));
-                
-                Vector2 worldPos = toWorldPos(getArrowGridPos(arr[i]));
-                Image arrowImage = arr[i].getActor();
-                arr[i].setPosition(worldPos);
-                arr[i].setSizeSquare(tileSize);
-                arrowImage.setOrigin(tileSize/2, tileSize/2);
-                arrowImage.setRotation(dir.degrees());
+                arr[i] = new ShiftID(i+1, dir);
             }
             arrows.put(dir, arr);
         }
     }
 
-
+    public void onTileMoved(Consumer<TileInfo> action) {
+        tileMovedListener = tileMovedListener.andThen(action);
+    }
 
     public void shift(ShiftID id) {
         shift(id.index(), id.dir());
     }
 
-    private void moveTile(Tile usingTileAt, int toX, int toY) {
+    private void moveTile(List<TileInfo> movedTiles, Tile usingTileAt, int toX, int toY) {
         tiles[toX][toY] = usingTileAt;
-        tiles[toX][toY].setPosition(toWorldPos(toX, toY));
+        movedTiles.add(new TileInfo(new Vector2(toX, toY), usingTileAt));
     }
 
-    private void moveTile(int fromX, int fromY, int toX, int toY) {
-        moveTile(tiles[fromX][fromY], toX, toY);
+    private void moveTile(List<TileInfo> movedTiles, int fromX, int fromY, int toX, int toY) {
+        moveTile(movedTiles, tiles[fromX][fromY], toX, toY);
     }
 
     public void shift(int index, Direction direction) {
         Tile wrap;
+        List<TileInfo> movedTiles = new ArrayList<>();
 
         switch (direction) {
-            case DOWN:
+            case DOWN -> {
                 wrap = tiles[index][0];
                 for (int y = 1; y < gridSize.y; y++) {
-                    moveTile(index, y, index, y-1);
+                    moveTile(movedTiles, index, y, index, y-1);
                 }
-                moveTile(wrap, index, (int)gridSize.y - 1);
-                break;
-
-            case UP:
+                moveTile(movedTiles, wrap, index, (int)gridSize.y - 1);
+            }
+            case UP -> {
                 wrap = tiles[index][(int) (gridSize.y - 1)];
                 for (int y = (int) (gridSize.y - 2); y >= 0; y--) {
-                    moveTile(index, y, index, y+1);
+                    moveTile(movedTiles, index, y, index, y+1);
                 }
-                moveTile(wrap, index, 0);
-                break;
-
-            case LEFT:
+                moveTile(movedTiles, wrap, index, 0);
+            }
+            case LEFT -> {
                 wrap = tiles[0][index];
                 for (int x = 1; x < gridSize.x; x++) {
-                    moveTile(x, index, x-1, index);
+                    moveTile(movedTiles, x, index, x-1, index);
                 }
-                moveTile(wrap, (int)gridSize.x - 1, index);
-                break;
-
-            case RIGHT:
+                moveTile(movedTiles, wrap, (int)gridSize.x - 1, index);
+            }
+            case RIGHT -> {
                 wrap = tiles[(int) (gridSize.x - 1)][index];
                 for (int x = (int) (gridSize.x - 2); x >= 0; x--) {
-                    moveTile(x, index, x+1, index);
+                    moveTile(movedTiles, x, index, x+1, index);
                 }
-                moveTile(wrap, 0, index);
-                break;
+                moveTile(movedTiles, wrap, 0, index);
+            }
         }
+        movedTiles.forEach(tileMovedListener::accept);
     }
 
     // Only call for adjacent tiles.
@@ -192,22 +149,13 @@ public class Board {
         return v.x < gridSize.x && v.x >= 0 && v.y < gridSize.y && v.y >= 0;
     }
 
-    /**
-     * Converts a position on the board grid to a world position for rendering.
-     * @param gridPos
-     * @return the world position equivalent of the argument.
-     */
-    public Vector2 toWorldPos(Vector2 gridPos) {
-        return gridPos.cpy().scl(tileSize).add(position);
+    public int tileCount() {
+        return (int)(gridSize.x * gridSize.y);
     }
 
-    public Vector2 toWorldPos(float x, float y) {
-        return toWorldPos(new Vector2(x, y));
-    }
-
-    public Vector2 getPlayerPosition(Player p) {
+    public TileInfo getPlayerPosition(Player p) {
         return search(info -> info.tile().containsPlayer(p))
-            .orElseThrow(() -> new IllegalArgumentException("For input player " + p.getID())).pos();
+            .orElseThrow(() -> new IllegalArgumentException("For input player " + p.getID()));
     }
 
     /**
@@ -219,10 +167,10 @@ public class Board {
      * @see Board#initializePlayer(Player, Vector2)
      */
     public void movePlayer(Player p, Vector2 newLocation) {
-        Tile startingTile = fetchTile(getPlayerPosition(p));
+        Tile startingTile = getPlayerPosition(p).tile();
         Tile endingTile = fetchTile(newLocation);
 
-        p.setPosition(toWorldPos(newLocation));
+        if (startingTile == endingTile) { return; }
 
         startingTile.removePlayer(p);
         endingTile.addPlayer(p);
@@ -236,12 +184,11 @@ public class Board {
     public void initializePlayer(Player p) {
         Vector2 startingLocation = cornerToGrid(p.getStartingCorner());
         Tile start = fetchTile(startingLocation);
-        p.setPosition(toWorldPos(startingLocation));
         start.addPlayer(p);
     }
 
     public boolean playerOnPosition(Player player, Vector2 pos) {
-        return getPlayerPosition(player).epsilonEquals(pos);
+        return getPlayerPosition(player).pos().epsilonEquals(pos);
     }
 
     public int[] getAllPaths() {
@@ -277,22 +224,12 @@ public class Board {
 
     public void placePowerUp(PowerUpTileInfo info) {
         TileInfo target = fetchTile(info.onTileID());
-        PowerUp powerUp = info.powerUp();
-        target.tile().addPowerup(powerUp);
-    }
-
-    public Vector2 getPosition() {
-        return new Vector2(position);
-    }
-
-    public float getTileSize() {
-        return tileSize;
+        target.tile().addPowerup();
     }
 
     public Vector2 getGridSize() {
-        return new Vector2(gridSize);
+        return gridSize;
     }
-
 
     public Tile fetchTile(Vector2 pos) {
         return tiles[(int)pos.x][(int)pos.y];
@@ -312,42 +249,95 @@ public class Board {
             .toArray(Tile[]::new);
     }
 
-    private List<Tile> flattened() {
-        List<Tile> tiles = new ArrayList<>();
-        forEachTile((_, tile) -> tiles.add(tile));
+    public boolean isCorner(int tileID) {
+        for (Tile t: getCorners()) {
+            if (t.getID() == tileID) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isCorner(Vector2 v) {
+        return isCorner(fetchTile(v).getID());
+    }
+
+    public boolean isCorner(Tile t) {
+        return isCorner(t.getID());
+    }
+    
+    /**
+     * Tests whether a tile is empty, i.e. it has no open paths.
+     * @param t the tile to test.
+     * @return true if the tile {@code t} is empty.
+     */
+    public boolean empty(Tile t) {
+        return t.getPathCount() == 0;
+    }
+
+    public boolean hasPower(Tile t) {
+        return t.getPowerup().isPresent();
+    }
+
+    /**
+     * Returns a list of tiles, sorted 
+     * @return
+     */
+    public List<TileInfo> getTiles() {
+        List<TileInfo> tiles = new ArrayList<>();
+        forEachTile(tiles::add);
         return tiles;
     }
 
-    public Tile[] randomTilesWithPaths(int amount, boolean excludeStartingTiles) {
-        List<Tile> available = flattened();
-        Set<Tile> forbiddenTiles = (excludeStartingTiles) ? new HashSet<>(Arrays.asList(getCorners())) : new HashSet<>();
+    public List<ShiftID> getArrows() {
+        List<ShiftID> arrows = new ArrayList<>();
+        forEachArrow(arrows::add);
+        return arrows;
+    }
 
-        List<TileInfo> zeroInfos = searchAll(info -> info.tile().getPathCount() == 0);
-        final List<Tile> zeroPaths = zeroInfos.stream().map(TileInfo::tile).toList();
+    private boolean meetsConditions(Tile t, List<Predicate<Tile>> conditions) {
+        return conditions.stream().allMatch(c -> c.test(t));
+    }
 
-        forbiddenTiles.addAll(zeroPaths);
-        available.removeAll(forbiddenTiles);
-        if (amount > available.size()) { throw new IllegalArgumentException("Request too large: " + amount); }
+    /**
+     * Selects a number of random tiles up to {@code amount}, which fulfill all
+     * of the conditions passed. Fewer tiles than the requested {@code amount} may
+     * be returned if not enough tiles are present satisfying the required conditions.
+     * @param amount the maximum amount of tiles to return
+     * @param conds the conditions, if any, that selected tiles must pass. Any tile may be present
+     * if no conditions are specified.
+     * @return An unmodifiable list containing up to {@code amount} randomly selected tiles meeting
+     * all specified conditions, if any.
+     * @throws IndexOutOfBoundsException if {@code amount < 0}
+     * @throws NullPointerException if {@code conds == null} or any element in {@code conds} is {@code null}
+     */
+    @SafeVarargs 
+    public final List<Tile> randomTiles(int amount, Predicate<Tile>... conds) {
+        List<TileInfo> available = getTiles();
+        var conditions = List.of(conds);
 
-        int generated = 0;
-        Tile[] results = new Tile[amount];
-        while (generated < amount) {
-            int index = ThreadLocalRandom.current().nextInt(0, available.size());
-            Tile target = available.get(index);
-            
-            if (!forbiddenTiles.contains(target)) { 
-                results[generated++] = target;
-                available.remove(target);
-            }
+        available.removeIf(t -> !meetsConditions(t.tile(), conditions));
+        if (amount >= available.size()) {
+            return available.stream().map(TileInfo::tile).toList();
         }
 
-        return results;
+        Collections.shuffle(available);
+
+        return available.subList(0, amount).stream()
+            .map(TileInfo::tile)
+            .toList();
     }
 
 
     public TileInfo fetchTile(int id) {
         Optional<TileInfo> container = search((info) -> info.tile().getID() == id);
         return container.orElseThrow(IllegalArgumentException::new);
+    }
+
+    public Vector2 fetchTilePos(Tile tile) {
+        return search(info -> info.tile() == tile)
+            .orElseThrow(IllegalArgumentException::new)
+            .pos();
     }
 
     public Optional<TileInfo> search(Predicate<TileInfo> predicate) {
@@ -362,18 +352,17 @@ public class Board {
         return Optional.empty();
     }
 
-    public void forEachTile(BiConsumer<Vector2, Tile> func) {
+    public void forEachTile(Consumer<TileInfo> func) {
         for (int x = 0; x < gridSize.x; x++) {
             for (int y = 0; y < gridSize.y; y++) {
-                func.accept(new Vector2(x, y), tiles[x][y]);
+                func.accept(new TileInfo(new Vector2(x, y), tiles[x][y]));
             }
         }
     }
 
     public List<TileInfo> searchAll(Predicate<TileInfo> predicate) {
         List<TileInfo> results = new ArrayList<>();
-        forEachTile((pos, tile) -> {
-            TileInfo info = new TileInfo(pos, tile);
+        forEachTile(info -> {
             if (predicate.test(info)) {
                 results.add(info);
             }
@@ -381,9 +370,9 @@ public class Board {
         return results;
     }
 
-    public void forEachArrow(Consumer<ShiftArrow> func) {
+    public void forEachArrow(Consumer<ShiftID> func) {
         arrows.forEach((dir, arrowList) -> {
-            for (ShiftArrow arrow: arrowList) {
+            for (ShiftID arrow: arrowList) {
                 func.accept(arrow);
             }
         });
@@ -413,16 +402,5 @@ public class Board {
             explore.addAll(found);
         }
         return visited;
-    }
-
-
-    public Vector2 toGrid(Vector2 worldPos) {
-        float gx = (worldPos.x - position.x) / tileSize;
-        float gy = (worldPos.y - position.y) / tileSize;
-
-        int x = (int)Math.floor(gx);
-        int y = (int)Math.floor(gy);
-
-        return new Vector2(x, y);
     }
 }

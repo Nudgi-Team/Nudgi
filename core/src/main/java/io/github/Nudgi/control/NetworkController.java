@@ -3,7 +3,11 @@ package io.github.Nudgi.control;
 import io.github.Nudgi.control.network.protocol.*;
 
 /**
- * @java 21
+ * A network controller that dispatches received Messages to a {@link MessageHandler}
+ * for processing. Calls to {@code MessageHandler} methods from this class
+ * will be passed a {@code from} argument equal to the ID associated with this
+ * instance.
+ * @see MessageHandler
  */
 public class NetworkController {
     private final MessageHandler handler;
@@ -14,6 +18,7 @@ public class NetworkController {
     /**
      * Constructs a new NetworkController with the given handler and a default id of 0.
      * @param handler the handler for network events.
+     * @see #NetworkController(MessageHandler, int)
      */
     public NetworkController(MessageHandler handler) {
         this.handler = handler;
@@ -44,7 +49,7 @@ public class NetworkController {
      * triggering the corresponding method based on the type
      * of Message received.
      * <p>
-     * If a lock is present, calls to this method are synchronized on it.
+     * If a lock is present, this method is synchronized on that lock.
      * @param msg the Message to receive.
      */
     public void fire(Message msg) {

@@ -14,7 +14,7 @@ import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;
 
-public class FullScreenPopUpUI implements Disposable, Showable {
+public final class FullScreenPopUpUI implements Disposable, Showable {
     private final Texture buttonTexture = new Texture("EmptyTile.png");
     private final Label message = UIService.createLabel(null);
     private final TextButton exitButton = UIService.createTextButton(null, buttonTexture, null, null);

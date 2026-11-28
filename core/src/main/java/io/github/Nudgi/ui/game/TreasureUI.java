@@ -15,13 +15,13 @@ import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;
 
 
-public class TreasureUI implements Showable {
+public final class TreasureUI implements Showable {
     private final NumberLabel[] treasureCounts;
     private final Label[] originalLabels;
     public TreasureUI() {
         treasureCounts = new NumberLabel[PlayerManager.MAX_PLAYERS];
 
-        originalLabels = new Label[PlayerManager.getPlayers().length];
+        originalLabels = new Label[PlayerManager.getPlayers().size()];
         for (int i = 0; i < originalLabels.length; i++) {
             Player player = PlayerManager.fetchPlayer(i);
             treasureCounts[i] = new NumberLabel(player);

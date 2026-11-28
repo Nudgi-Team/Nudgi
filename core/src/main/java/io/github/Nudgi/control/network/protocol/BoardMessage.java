@@ -18,7 +18,7 @@ public final class BoardMessage extends Message {
     public BoardMessage(int[] paths, TreasureTileInfo[] tilesWithTreasure) {
         super(SourceContext.SERVER);
         this.paths = paths.clone();
-        treasureSpots = tilesWithTreasure;
+        treasureSpots = tilesWithTreasure.clone();
     }
 
     private BoardMessage(SourceContext source, String[] args) {
@@ -31,9 +31,7 @@ public final class BoardMessage extends Message {
 
     @Override 
     protected String[] serialized() {
-        String[] strPaths = serializePaths();
-        String[] strTreasureInfo = serializeTreasureInfo();
-        return concat(true, strPaths, strTreasureInfo);
+        return concat(true, serializePaths(), serializeTreasureInfo());
     }
 
     public int[] getPaths() {

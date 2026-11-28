@@ -1,41 +1,25 @@
 package io.github.Nudgi.entities;
 
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.Action;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.Stack;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
-import com.badlogic.gdx.utils.Scaling;
-
 import io.github.Nudgi.Direction;
-import io.github.Nudgi.TreasureManager;
-import io.github.Nudgi.ui.ComposedActions;
+import io.github.Nudgi.entities.Tile.TransitionInfo.*;
 
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 
-public class Tile extends Entity<Stack> {
-    private static final Texture highlight = new Texture("highlight.png");
-    private static final int NORTH = 1, EAST = 2, SOUTH = 4, WEST = 8;
+public class Tile {
+    private static final int NORTH = 0x1, EAST = 0x2, SOUTH = 0x4, WEST = 0x8;
 
     private final int tileID;
-    private Texture sprite = new Texture("EmptyTile.png");
+    private final ArrayList<Player> players = new ArrayList<>();
     private int paths = 0;
-    private int rotation = 1;
-    private final Image highlightedImage = new Image(highlight);
-    private final Image tileImage;
-    private final Stack tileGraphics;
-    private ArrayList<Player> players = new ArrayList<>();
+    private int rotation = 0;
     private Integer treasure = null;
     private PowerUp powerUp = null;
-    private Label powerUpLabel;
-    private Action treasureAction;
+    private Consumer<TransitionInfo> transitionControl = _ -> {};
 
     public Tile(boolean north, boolean south, boolean east, boolean west, int tileID){
-        super(new Stack());
-        tileGraphics = getActor();
         this.tileID = tileID;
 
         paths |= north ? NORTH:0;
@@ -43,34 +27,19 @@ public class Tile extends Entity<Stack> {
         paths |= south ? SOUTH:0;
         paths |= west ? WEST:0;
 
-        setSprite(Integer.bitCount(paths));
-        tileImage = new Image(sprite);
-        graphicsInit();
+        setRotation();
     }
 
-    public Tile(int tileID){
-        super(new Stack());
+    public Tile(int tileID, boolean emptyAllowed){
         this.tileID = tileID;
-        tileGraphics = getActor();
-        generatePaths();
-        tileImage = new Image(sprite);
-        graphicsInit();
+        generatePaths(emptyAllowed);
     }
 
-
-    private void graphicsInit() {
-        tileGraphics.add(tileImage);
-        tileGraphics.add(highlightedImage);
-        tileImage.setRotation(rotation*90);
-        tileImage.setScaling(Scaling.stretch);
-        highlightedImage.setScaling(Scaling.stretch);
-        highlightedImage.setVisible(false);
-    }
-
-    private void generatePaths(){
+    private void generatePaths(boolean emptyAllowed){
         // Choose some path amount, more likely to be 2 or 3
         int[] allowed = {2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 0};
-        int pathAmount = allowed[ThreadLocalRandom.current().nextInt(allowed.length)];
+        int limit = (emptyAllowed) ? allowed.length : allowed.length - 1;
+        int pathAmount = allowed[ThreadLocalRandom.current().nextInt(limit)];
 
         // Flip paths bits to 1 if they are a path
         while(Integer.bitCount(paths) < pathAmount){
@@ -78,41 +47,42 @@ public class Tile extends Entity<Stack> {
             paths |= (1<<dir);
         }
 
-        setSprite(pathAmount);
+        setRotation();
     }
 
-    private void setSprite(int pathAmount){
-        switch(pathAmount){
-            case 2:
-                if(hasPath(NORTH) && hasPath(SOUTH) || hasPath(EAST) && hasPath(WEST)){
-                    sprite = new Texture("StraightTile.png");
-                    rotation = getStraightRotation();
-                } else {
-                    sprite = new Texture("BentTile.png");
-                    rotation = getBentRotation();
-                }
-                break;
-            case 3:
-                sprite = new Texture("ForkTile.png");
+    public boolean isStraight() {
+        
+        return hasPath(NORTH) && hasPath(SOUTH) || hasPath(EAST) && hasPath(WEST);
+    }
+
+    public boolean empty() {
+        return paths == 0;
+    }
+
+    public int getRotation() {
+        return rotation;
+    }
+
+    private void setRotation(){
+        rotation = switch(getPathCount()) {
+            case 2 -> (isStraight()) ? getStraightRotation() : getBentRotation();
+            case 3 -> {
                 if(!hasPath(SOUTH)){
-                    rotation = 0;
+                    yield 0;
                 } else if(!hasPath(EAST)){
-                    rotation = 1;
+                    yield 1;
                 } else if(!hasPath(NORTH)){
-                    rotation = 2;
+                    yield 2;
                 } else{
-                    rotation = 3;
+                    yield 3;
                 }
-                break;
-            case 4: sprite = new Texture("FourWayTile.png");break;
-            default: 
-                sprite = new Texture("EmptyTile.png");
-                break;
-        }
+            }
+            default -> 0;
+        };
     }
 
     private int getStraightRotation() {
-        return hasPath(1) ? 1 : 0;
+        return hasPath(NORTH) ? 1 : 0;
     }
 
     private int getBentRotation() {
@@ -121,8 +91,6 @@ public class Tile extends Entity<Stack> {
         if(hasPath(SOUTH) && hasPath(EAST)) return 2;
         return 3;
     }
-
-
 
     private boolean hasPath(int dir){
         return (paths & dir) != 0;
@@ -147,10 +115,7 @@ public class Tile extends Entity<Stack> {
     public void setPaths(int newPaths) {
         if (newPaths == paths) return;
         paths = newPaths;
-        rotation = 1; // same default a freshly built tile starts with
-        setSprite(Integer.bitCount(paths));
-        tileImage.setDrawable(new TextureRegionDrawable(sprite));
-        tileImage.setRotation(rotation * 90);
+        setRotation();
     }
 
     public ArrayList<Player> getPlayersOnTile() {
@@ -161,62 +126,45 @@ public class Tile extends Entity<Stack> {
         return players.contains(p);
     }
 
+    public boolean hasPlayer() {
+        return players.size() > 0;
+    }
+
     public void addPlayer(Player p) {
         players.add(p);
-        tileGraphics.addActor(p.getActor());
+        transitionControl.accept(new PlayerTransition(p, true));
     }
 
     public void removePlayer(Player p) {
-        players.remove(p);
-        tileGraphics.removeActor(p.getActor());
-    }
-
-    public boolean isHighlighted() {
-        return highlightedImage.isVisible();
-    }
-
-    public void setHighlighted(boolean highlighted) {
-        this.highlightedImage.setVisible(highlighted);
-    }
-
-    /**
-     * Sets the graphical represention of this tile.
-     */
-    public void setGraphics(float worldX, float worldY, float width, float height) {
-        tileGraphics.setPosition(worldX, worldY);
-        tileGraphics.setWidth(width);
-        tileGraphics.setHeight(height);
-        tileImage.setOrigin(width/2, height/2);
+        if (players.remove(p)) {
+            transitionControl.accept(new PlayerTransition(p, false));
+        }
     }
 
     public void addTreasure(int treasure) {
         this.treasure = treasure;
-        tileGraphics.addActor(TreasureManager.TREASURES[treasure]);
+        transitionControl.accept(new TreasureTransition(treasure, true));
     }
 
-
-    public void addPowerup(PowerUp powerUp) {
-        if (powerUp != null) { removePowerup(); }
-        this.powerUp = powerUp;
-        Label label = powerUp.spawnLabel();
-        tileGraphics.addActor(label);
-        powerUpLabel = label;
-        if (treasure != null) {
-            label.addAction(ComposedActions.flicker(0.8f));
-            treasureAction = ComposedActions.alternateFlicker(0.8f);
-            TreasureManager.TREASURES[treasure].addAction(treasureAction);
-        }
+    public void addPowerup() {
+        powerUp = PowerUp.SPEED_BOOST;
+        transitionControl.accept(new PowerUpTransition(powerUp, true));
     }
 
     public void removePowerup() {
-        if (powerUp != null) {
-            tileGraphics.removeActor(powerUpLabel);
-            if (treasure != null) {
-                TreasureManager.TREASURES[treasure].removeAction(treasureAction);
-            }
-        }
+        PowerUp current = powerUp;
         powerUp = null;
-        powerUpLabel = null;
+        if (current != null) {
+            transitionControl.accept(new PowerUpTransition(powerUp, false));
+        }
+    }
+
+    public void onEntityTransition(Consumer<TransitionInfo> transitionController) {
+        transitionControl = transitionControl.andThen(transitionController);
+    }
+
+    public void resetEntityTransition() {
+        transitionControl = _ -> {};
     }
 
     /**
@@ -229,5 +177,16 @@ public class Tile extends Entity<Stack> {
 
     public Optional<PowerUp> getPowerup() {
         return Optional.ofNullable(powerUp);
+    }
+
+    /**
+     * Models information about an entity transition, including
+     * whether they were added to or removed from the tile.
+     */
+    public sealed interface TransitionInfo {
+        record PlayerTransition(Player player, boolean added)    implements TransitionInfo {}
+        record TreasureTransition(int treasure, boolean added)   implements TransitionInfo {}
+        record EnemyTransition(Enemy enemy, boolean added)       implements TransitionInfo {}
+        record PowerUpTransition(PowerUp powerUp, boolean added) implements TransitionInfo {}
     }
 }

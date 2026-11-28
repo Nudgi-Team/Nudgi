@@ -1,13 +1,13 @@
 package io.github.Nudgi.ui.game;
 
+import static io.github.Nudgi.entities.Player.POWER_SLOT_COUNT;
+
 import java.util.function.BiConsumer;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
-import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 
 import io.github.Nudgi.entities.Player;
@@ -18,17 +18,19 @@ import io.github.Nudgi.ui.OnClickListener;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 
-public class PowerUpUI implements Showable, Disposable {
+public final class PowerUpUI implements Disposable, Showable {
     private final Texture slotTexture = new Texture("FourWayTile.png");
-    private final Stack[] powerUpSlots = new Stack[3];
-    private final Image[] slotImages = new Image[3];
-    private final OnClickListener[] powerUpListeners = new OnClickListener[3];
-    private final Label[] powerUpImages = new Label[3];
+    private final Texture powerTexture = new Texture("Arrow.png");
 
+    private final Stack[] powerUpSlots = new Stack[POWER_SLOT_COUNT];
+    private final Image[] slotImages = new Image[POWER_SLOT_COUNT];
+    private final OnClickListener[] powerUpListeners = new OnClickListener[POWER_SLOT_COUNT];
+    private final Image[] powerUpImages = new Image[POWER_SLOT_COUNT];
+    
     private final Player you = PlayerManager.getYourself();
 
     public PowerUpUI() {
-        final Vector2 worldSize = StageManager.getWorldSize();
+        Vector2 worldSize = StageManager.getWorldSize();
         for (int i = 0; i < powerUpSlots.length; i++) {
             powerUpListeners[i] = new OnClickListener();
             slotImages[i] = new Image(slotTexture);
@@ -41,25 +43,24 @@ public class PowerUpUI implements Showable, Disposable {
         you.addPowerUpListener(this::update);
     }
 
-    private void spawnInLabel(int slot, PowerUp power) {
-        powerUpImages[slot] = power.spawnLabel();
-        powerUpImages[slot].setAlignment(Align.center);
-        powerUpSlots[slot].addActor(powerUpImages[slot]);
+    private void spawnPower(int slotID, PowerUp power) {
+        powerUpImages[slotID] = new Image(powerTexture);
+        powerUpSlots[slotID].addActor(powerUpImages[slotID]);
     }
 
-    private void removeLabel(int slot) {
-        powerUpSlots[slot].removeActor(powerUpImages[slot]);
-        powerUpImages[slot] = null;
+    private void removePower(int slotID) {
+        powerUpSlots[slotID].removeActor(powerUpImages[slotID]);
+        powerUpImages[slotID] = null;
     }
 
     private void update(PowerUpSlotChange change) {
         switch(change.changeType()) {
-            case COLLECTED -> spawnInLabel(change.slot(), change.powerUp());
-            case USED -> removeLabel(change.slot());
+            case COLLECTED -> spawnPower(change.slot(), change.powerUp());
+            case USED -> removePower(change.slot());
         }
     }
 
-    private void addPowerUpListener(final int slot, final BiConsumer<Integer, PowerUp> listener) {
+    private void addPowerUpListener(int slot, BiConsumer<Integer, PowerUp> listener) {
         powerUpListeners[slot].chainAction(_ -> you.getPowerupInSlot(slot)
             .ifPresent(power -> listener.accept(slot, power))
         );
@@ -69,7 +70,7 @@ public class PowerUpUI implements Showable, Disposable {
      * Automatically filters scenarios where no power up exists
      * in the slot.
      */
-    public void onPowerUpClicked(final BiConsumer<Integer, PowerUp> listener) {
+    public void onPowerUpClicked(BiConsumer<Integer, PowerUp> listener) {
         for (int i = 0; i < powerUpListeners.length; i++) {
             addPowerUpListener(i, listener);
         }
@@ -83,5 +84,6 @@ public class PowerUpUI implements Showable, Disposable {
     @Override 
     public void dispose() {
         slotTexture.dispose();
+        powerTexture.dispose();
     }
 }

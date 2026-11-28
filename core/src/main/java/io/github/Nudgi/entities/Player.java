@@ -8,10 +8,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
-import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.Null;
 
 import io.github.Nudgi.Corner;
@@ -23,17 +19,20 @@ import io.github.Nudgi.Corner;
  * - host: This player represents the host, or server, of the session.
  * - you: This player represents "you", defined as the Player object representing this client.
  */
-public class Player extends Entity<Image> implements Disposable {
-    private final Texture playerTexture = new Texture("Player.png");
+public class Player {
+    public static final int POWER_SLOT_COUNT = 3;
+
     private final int playerID;
     private final boolean host;
     private final boolean you;
     private final Corner startingCorner;
+
     private final Deque<Integer> treasuresToHunt = new ArrayDeque<>();
     private final Deque<Integer> treasuresCollected = new ArrayDeque<>();
+    private final PowerUp[] powerUps = new PowerUp[POWER_SLOT_COUNT];
+
     private final List<Runnable> treasuresChangedListeners = new ArrayList<>();
     private final List<Consumer<PowerUpSlotChange>> powerUpChangedListeners = new ArrayList<>();
-    private final PowerUp[] powerUps = new PowerUp[3];
 
     /**
      * Creates a new Player.
@@ -43,8 +42,6 @@ public class Player extends Entity<Image> implements Disposable {
      * @param isYou whether this player is "you".
      */
     public Player(int playerID, Corner corner, boolean isHost, boolean isYou) {   
-        super(new Image());
-        getActor().setDrawable(new TextureRegionDrawable(playerTexture));
         this.playerID = playerID;
         startingCorner = corner;
         host = isHost;
@@ -176,11 +173,6 @@ public class Player extends Entity<Image> implements Disposable {
      */
     public int getTreasureCount() {
         return treasuresToHunt.size();
-    }
-
-    @Override 
-    public void dispose() {
-        playerTexture.dispose();
     }
 
     public record PowerUpSlotChange(PowerUp powerUp, int slot, SlotChange changeType) {}

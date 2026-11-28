@@ -1,10 +1,13 @@
 package io.github.Nudgi.control;
 
-
 import static io.github.Nudgi.ui.StageManager.STAGE;
 import static io.github.Nudgi.ui.StageManager.VIEW;
 
+import static java.util.function.Predicate.not;
+
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -15,9 +18,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Disposable;
 
-import io.github.Nudgi.Board;
-import io.github.Nudgi.TreasureManager;
-import io.github.Nudgi.control.PowerUpController.SpeedBoost;
 import io.github.Nudgi.control.network.GameClient;
 import io.github.Nudgi.control.network.GameServer;
 import io.github.Nudgi.control.network.TurnStep;
@@ -25,6 +25,7 @@ import io.github.Nudgi.control.network.protocol.*;
 import io.github.Nudgi.control.network.protocol.Message.MessageDeserializationException;
 import io.github.Nudgi.control.network.protocol.PowerUpMessage.PowerUpAction;
 import io.github.Nudgi.control.network.protocol.TreasureMessage.Delta;
+import io.github.Nudgi.entities.Board;
 import io.github.Nudgi.entities.Player;
 import io.github.Nudgi.entities.PlayerManager;
 import io.github.Nudgi.entities.PowerUp;
@@ -32,13 +33,13 @@ import io.github.Nudgi.entities.PowerUpTileInfo;
 import io.github.Nudgi.entities.ShiftID;
 import io.github.Nudgi.entities.Tile;
 import io.github.Nudgi.entities.TileInfo;
+import io.github.Nudgi.entities.TreasureManager;
 import io.github.Nudgi.entities.TreasureTileInfo;
 import io.github.Nudgi.ui.OnInputListener;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIManager;
 import io.github.Nudgi.ui.UIService;
-import io.github.Nudgi.ui.OnInputListener.KeyDown;
-import io.github.Nudgi.ui.OnInputListener.KeyTyped;
+import io.github.Nudgi.ui.InputResponder.*;
 import io.github.Nudgi.ui.StageManager.Mode;
 import io.github.Nudgi.ui.UIManager.GameUI;
 import io.github.Nudgi.ui.game.BoardUI;
@@ -48,7 +49,7 @@ import io.github.Nudgi.ui.lobby.LobbyUI;
 
 public class GameManager implements Disposable, MessageHandler {
     private final Board board;
-    private final Consumer<Runnable> mainThread;   // runs something on the render thread
+    private final Consumer<Runnable> mainThread = Gdx.app::postRunnable;   // runs something on the render thread
     private volatile GameServer server;
     private volatile GameClient client;
     private volatile boolean started;              // host or join was chosen
@@ -65,19 +66,14 @@ public class GameManager implements Disposable, MessageHandler {
     private final Label turnStepLabel = UIService.createLabel(null);
     private boolean devMode = false;
     private Consumer<Message> dispatcher;
-    private UIManager ui;
-    private PowerUpController powerUpController = new PowerUpController();
+    private final UIManager ui;
     private TreasureController treasureController = new TreasureController();
     private int movement = 0;
-    
-    public GameManager(Board board) {
-        this(board, r -> Gdx.app.postRunnable(r));
-    }
+    private final List<Tile> eligibleMovement = new ArrayList<>();
 
-    public GameManager(Board board, Consumer<Runnable> mainThread) {
-        this.mainThread = mainThread;
+    public GameManager(Board board, UIManager ui) {
         this.board = board;
-        this.ui = new UIManager(board);
+        this.ui = ui;
         
         StageManager.setStageMode(Mode.LOBBY);
         LobbyUI lobby = ui.getLobbyUI();
@@ -85,8 +81,8 @@ public class GameManager implements Disposable, MessageHandler {
         lobby.onStartClick(() -> client.send(new StartNotification()));
 
         OnInputListener listener = new OnInputListener();
-        listener.setResponder(KeyTyped.class, (_, c) -> handleTypedChar(c));
-        listener.setResponder(KeyDown.class, (_, keycode) -> handleKeyDown(keycode));
+        listener.setResponder(KeyTyped.class, event -> handleTypedChar(event.character()));
+        listener.setResponder(KeyDown.class, event -> handleKeyDown(event.keycode()));
         STAGE.addListener(listener);
     }
 
@@ -116,9 +112,9 @@ public class GameManager implements Disposable, MessageHandler {
 
     private TreasureTileInfo[] generateTreasures() {
         TreasureTileInfo[] results = new TreasureTileInfo[TreasureManager.TREASURE_COUNT];
-        Tile[] tiles = board.randomTilesWithPaths(results.length, true);
+        List<Tile> tiles = board.randomTiles(results.length, not(board::empty), not(board::isCorner));
         for (int i = 0; i < results.length; i++) {
-            results[i] = new TreasureTileInfo(i, tiles[i].getID());
+            results[i] = new TreasureTileInfo(i, tiles.get(i).getID());
         }
         return results;
     }
@@ -136,9 +132,10 @@ public class GameManager implements Disposable, MessageHandler {
         BoardUI boardUI = mainUi.board();
         PowerUpUI powerUI = mainUi.powerUpUI();
         boardUI.onTileClicked(this::handleTileClick);
-        boardUI.onarrowClicked(this::handleArrowClick);
+        boardUI.onArrowClicked(this::handleArrowClick);
         powerUI.onPowerUpClicked(this::handlePowerClick);
 
+        PlayerManager.getPlayers().forEach(board::initializePlayer);
         uiInit();
     }
 
@@ -296,9 +293,22 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
 
+    private void spawnRandomPowers(int amount) {
+        List<Tile> tiles = board.randomTiles(amount, not(board::empty), not(board::isCorner), not(board::hasPower));
+        for (Tile tile: tiles) {
+            PowerUp powerUp = PowerUp.SPEED_BOOST;
+            var info = new PowerUpTileInfo(powerUp, tile.getID());
+            client.send(new PowerUpPlacedMessage(info));
+        }
+    }
+
     @Override 
     public void onTurn(int from, TurnMessage m) {
         turnId = m.getTurnPlayerID();
+        
+        if (PlayerManager.getYourself().isHost() && ThreadLocalRandom.current().nextDouble(0, 1) < 0.25) {
+            spawnRandomPowers(1);
+        }
         clearHighlights();
     }
 
@@ -332,13 +342,15 @@ public class GameManager implements Disposable, MessageHandler {
     @Override 
     public void onStart(int from) {
         startGame();
+        if (PlayerManager.getYourself().isHost()) {
+            spawnRandomPowers(3);
+        }
     }
 
     @Override 
     public void onNewPlayer(int from, NewPlayerMessage m) {
         int newPlayerID = m.getNewPlayerID();
-        Player newPlayer = PlayerManager.create(newPlayerID == 0, newPlayerID == myId, newPlayerID);
-        board.initializePlayer(newPlayer);
+        PlayerManager.create(newPlayerID == 0, newPlayerID == myId, newPlayerID);
     }
 
     @Override 
@@ -354,28 +366,21 @@ public class GameManager implements Disposable, MessageHandler {
         PlayerManager.fetchPlayer(targetPlayer).assignTreasures(treasures);
     }
 
-    private void handleSpecialPowerEffect() {
-        switch(powerUpController.getSpecialInstruction()) {
-            case null -> {}
-            case SpeedBoost(int boost) -> {
-                movement += boost;
-                findAvailablePaths();
-            }
-        }
-    }
-
     @Override 
     public void onPowerUp(int from, PowerUpMessage m) {
         Player user = PlayerManager.fetchPlayer(m.getUserId());
         PowerUp power = m.getPowerUp();
         switch(m.getActionType()) {
             case ACTIVATE -> {
-                powerUpController.activatePowerup(user, power);
-                handleSpecialPowerEffect();
+                if (user == PlayerManager.getYourself()) {
+                    movement += 2;
+                    findAvailablePaths();
+                }
+                
             }
             case COLLECT -> {
                 user.collectPowerup(power);
-                Tile powerTile = board.fetchTile(board.getPlayerPosition(user));
+                Tile powerTile = board.getPlayerPosition(user).tile();
                 powerTile.removePowerup();
             }
         }
@@ -405,19 +410,17 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void findAvailablePaths() {
-        Set<Vector2> visited = board.pathFind(board.getPlayerPosition(PlayerManager.getYourself()), movement);
-        for (Vector2 moveEligible: visited) {
-            board.fetchTile(moveEligible).setHighlighted(true);
-        }
+        Set<Vector2> visited = board.pathFind(board.getPlayerPosition(PlayerManager.getYourself()).pos(), movement);
+        List<Tile> tiles = visited.stream()
+            .map(board::fetchTile)
+            .toList();
+        eligibleMovement.addAll(tiles);
+        ui.selectTiles(new ArrayList<>(tiles));
     }
 
     private void generateRandomMovement() {
         movement = ThreadLocalRandom.current().nextInt(1, 7);
         findAvailablePaths();
-    }
-
-    private void clearHighlights() {
-        board.forEachTile((pos, tile) -> tile.setHighlighted(false));
     }
 
     private void updateStep(TurnStep newStep) {
@@ -452,24 +455,31 @@ public class GameManager implements Disposable, MessageHandler {
         client.send(new PowerUpMessage(powerUp, you.getID(), PowerUpAction.ACTIVATE));
     }
 
-    private void handleTileClick(int tileID) {
-        if ((!myTurn() || step != TurnStep.MOVING) && !devMode) { return; }
+    private boolean canMoveOnto(Tile tile) {
+        return eligibleMovement.contains(tile) && (devMode || (myTurn() && step == TurnStep.MOVING));
+    }
 
-        TileInfo target = board.fetchTile(tileID);
-        if (!target.tile().isHighlighted()) { return; }
-        
+    private void handleTileClick(int targetID) {
+        Tile target = board.fetchTile(targetID).tile();
+        if (!canMoveOnto(target)) { return; }
+
         Player player = PlayerManager.getYourself();
-        target.tile().getTreasure().ifPresent(treasure -> landedOnTreasure(player, treasure));
-        target.tile().getPowerup().ifPresent(powerUp -> 
+        client.send(new PlayerMovedMessage(target.getID()));
+        target.getTreasure().ifPresent(treasure -> landedOnTreasure(player, treasure));
+        target.getPowerup().ifPresent(powerUp -> 
             client.send(new PowerUpMessage(powerUp, player.getID(), PowerUpAction.COLLECT))
         );
-
-        client.send(new PlayerMovedMessage(tileID));
     }
 
     private void handleArrowClick(ShiftID sid) {
         if ((!myTurn() || step != TurnStep.SHIFTING) && !devMode) { return; }
         client.send(new ShiftMessage(sid));
+    }
+
+
+    private void clearHighlights() {
+        ui.unselectAllTiles();
+        eligibleMovement.clear();
     }
 
 

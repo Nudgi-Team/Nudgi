@@ -7,5 +7,8 @@ package io.github.Nudgi.ui;
  */
 @FunctionalInterface 
 public interface Showable {
+    /**
+     * Shows this UI element, making it visible on screen.
+     */
     void show();
 }

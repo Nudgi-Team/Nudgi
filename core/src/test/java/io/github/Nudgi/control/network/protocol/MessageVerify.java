@@ -39,7 +39,7 @@ public class MessageVerify {
 
     // inheritance hierarchy checks for final/sealed modifiers
     private List<Class<? extends Message>> getConcreteSubclasses(Set<String> initErrors) {
-        final List<Class<? extends Message>> init = typedPermittedSubclassesOf(Message.class);
+        List<Class<? extends Message>> init = typedPermittedSubclassesOf(Message.class);
 
         Deque<Class<? extends Message>> processing = new ArrayDeque<>();
         List<Class<? extends Message>> current = new ArrayList<>();
@@ -64,7 +64,7 @@ public class MessageVerify {
         return current;
     }
 
-    private static Constructor<? extends Message> findConstructor(Class<? extends Message> clazz)
+    private Constructor<? extends Message> findConstructor(Class<? extends Message> clazz)
     throws NoSuchMethodException {
         return (clazz.getDeclaredConstructors().length == 1)
             ? clazz.getDeclaredConstructor()
@@ -73,7 +73,7 @@ public class MessageVerify {
 
     private void checkConstructor(Class<? extends Message> clazz, Set<String> initErrors) {
         try { findConstructor(clazz); }
-        catch (NoSuchMethodException e) {
+        catch (NoSuchMethodException _) {
             initErrors.add("error: no matching constructor found for " + clazz
             + " (see Javadoc for constructor requirements)");
         }
@@ -94,8 +94,8 @@ public class MessageVerify {
     } 
 
     @Test 
-    void verifyMessageInvariants() throws Exception {
-        final Set<String> initErrors = new HashSet<>();
+    void verifyMessageInvariants() {
+        Set<String> initErrors = new HashSet<>();
         for (Class<? extends Message> clazz: getConcreteSubclasses(initErrors)) {
             checkConstructor(clazz, initErrors);
         }

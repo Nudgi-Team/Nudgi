@@ -4,6 +4,7 @@ import io.github.Nudgi.Direction;
 import io.github.Nudgi.entities.Tile.TransitionInfo.*;
 
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -18,15 +19,19 @@ public class Tile {
     private Integer treasure = null;
     private PowerUp powerUp = null;
     private Consumer<TransitionInfo> transitionControl = _ -> {};
+    private Runnable pathsListener = () -> {};
+    private Runnable rotationListener = () -> {};
 
     public Tile(boolean north, boolean south, boolean east, boolean west, int tileID){
         this.tileID = tileID;
 
-        paths |= north ? NORTH:0;
-        paths |= east ? EAST:0;
-        paths |= south ? SOUTH:0;
-        paths |= west ? WEST:0;
+        int newPaths = 0;
+        newPaths |= north ? NORTH:0;
+        newPaths |= east ? EAST:0;
+        newPaths |= south ? SOUTH:0;
+        newPaths |= west ? WEST:0;
 
+        setPaths(newPaths);
         setRotation();
     }
 
@@ -46,12 +51,11 @@ public class Tile {
             int dir = ThreadLocalRandom.current().nextInt(4);
             paths |= (1<<dir);
         }
-
+        pathsListener.run();
         setRotation();
     }
 
     public boolean isStraight() {
-        
         return hasPath(NORTH) && hasPath(SOUTH) || hasPath(EAST) && hasPath(WEST);
     }
 
@@ -79,6 +83,7 @@ public class Tile {
             }
             default -> 0;
         };
+        rotationListener.run();
     }
 
     private int getStraightRotation() {
@@ -116,6 +121,7 @@ public class Tile {
         if (newPaths == paths) return;
         paths = newPaths;
         setRotation();
+        pathsListener.run();
     }
 
     public ArrayList<Player> getPlayersOnTile() {
@@ -163,8 +169,22 @@ public class Tile {
         transitionControl = transitionControl.andThen(transitionController);
     }
 
-    public void resetEntityTransition() {
-        transitionControl = _ -> {};
+    /**
+     * Sets up a listener that activates whenever this tile's paths
+     * are changed.
+     * @param listener The listener to run. It receives the new path count.
+     */
+    public void onPathsChanged(Runnable listener) {
+        pathsListener = Objects.requireNonNull(listener);
+    }
+
+    /**
+     * Sets up a listener that activates whenever this tile's rotation
+     * is changed.
+     * @param listener The listener to run. It receives the new rotation.
+     */
+    public void onRotationChanged(Runnable listener) {
+        rotationListener = Objects.requireNonNull(listener);
     }
 
     /**

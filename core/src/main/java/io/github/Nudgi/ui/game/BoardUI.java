@@ -21,6 +21,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.Scaling;
@@ -173,9 +174,11 @@ public final class BoardUI implements Disposable, Showable {
 
         TileUI(TileInfo info) {
             tile = info.tile();
-            tileImage = new Image(tileTextures.get(selectSprite()));
-
+            tileImage = new Image();
+            
             tile.onEntityTransition(this::handleEntityTransition);
+            tile.onPathsChanged(this::updatePaths);
+            tile.onRotationChanged(this::updateRotation);
 
             tileGraphics.add(tileImage);
             tileGraphics.add(highlightedImage);
@@ -184,7 +187,8 @@ public final class BoardUI implements Disposable, Showable {
             tileGraphics.setWidth(tileSize);
             tileGraphics.setHeight(tileSize);
 
-            tileImage.setRotation(tile.getRotation()*90);
+            updatePaths();
+            updateRotation();
             tileImage.setScaling(Scaling.stretch);
             tileImage.setOrigin(tileSize/2, tileSize/2);
             tileImage.toBack();
@@ -202,6 +206,14 @@ public final class BoardUI implements Disposable, Showable {
         void updatePos(Vector2 gridPos) {
             Vector2 pos = toWorldPos(gridPos);
             tileGraphics.setPosition(pos.x, pos.y); // TODO this can be replaced with an animation
+        }
+
+        void updatePaths() {
+            tileImage.setDrawable(new TextureRegionDrawable(tileTextures.get(selectSprite())));
+        }
+
+        void updateRotation() {
+            tileImage.setRotation(tile.getRotation() * 90);
         }
 
         @Override 

@@ -280,8 +280,8 @@ public class Board {
     }
 
     /**
-     * Returns a list of tiles, sorted 
-     * @return
+     * Returns a list of all tiles on the board with their positions
+     * @return A list containing all tiles on the board, alongside their corresponding position.
      */
     public List<TileInfo> getTiles() {
         List<TileInfo> tiles = new ArrayList<>();

@@ -2,7 +2,7 @@
 
 ## System Intent
 
-In Nudgi, players race to be the first to escape with their treasures out of a treacherous labyrinth, bending the labyrinth to their advantage to compete for a spot on the leaderboards.
+A tile-based maze game where players race to be the first to collect all their treasures before their opponents. Players dodge enemies, collect powerups, and manipulate the maze along the way to ensure a smooth escape.
 
 ## Development cycle information
 
@@ -32,7 +32,6 @@ In Nudgi, players race to be the first to escape with their treasures out of a t
 - [Networking](https://docs.google.com/document/d/1cYPA4q9LnDdrBZfG6j8ssU3RWGEOsGjf7tDeN-X2v-A/edit?tab=t.0 "Networking")
 - [Enemies](https://docs.google.com/document/d/1dX7O7lUW2KOnatMYAExGsDEV2lOmd2zjUcCB1ltucm0/edit?tab=t.0 "Enemies")
 - [Powerups](https://docs.google.com/document/d/1OhnZyk5g_jWgIjxDEeMKImv6NGtRK4GTMBCFvDJWqMQ/edit?tab=t.0 "Powerups")
-- [Treasure](https://docs.google.com/document/d/18vZ_ndwaJ78zIjhK0ZYcd0S8GAxvvKCrjdHLbsWWsec/edit?tab=t.0 "Treasures")
 - [Host/Join UI](https://docs.google.com/document/d/1s2kllPNH_EcAKvzTRT19EyOp7k7W8CV777eENB2xZEA/edit?tab=t.0 "Host/Join UI")
 - [Base UI](https://docs.google.com/document/d/1bDgrbJj6tfwLwSompJQ12qWnkeK2Jm4jvPCQNOoQ4E0/edit?tab=t.0 "Base UI")
 - [Animations&Sounds](https://docs.google.com/document/d/1FGEVaCNDKfBXMReq8QU0LQA8Xa6SYYYiUxYdnALowWQ/edit?tab=t.0 "Animations&Sounds")
@@ -44,6 +43,8 @@ In Nudgi, players race to be the first to escape with their treasures out of a t
 - [Player Movement](https://docs.google.com/document/d/1xKP9NifVkKyYLq4-aHesP8PpuBHuFJWMUUbH6KvO2oY/edit?tab=t.0 "Player Movement")
 - [Win Condition](https://docs.google.com/document/d/10vQhCBvmNac5hzISVDdFBYvCG_S7UgLJT743wtbF7Sg/edit?tab=t.0 "Win Condition")
 - [Turn Management](https://docs.google.com/document/d/1NOCoOTdKG_9spo3uMet2lnwfgNiNHnXw6t-LcNTdTH8/edit?tab=t.0 "Turn Management")
+- [Treasure](https://docs.google.com/document/d/18vZ_ndwaJ78zIjhK0ZYcd0S8GAxvvKCrjdHLbsWWsec/edit?tab=t.0 "Treasures")
+
 
 ### Upcoming
 

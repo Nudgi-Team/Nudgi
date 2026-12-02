@@ -6,8 +6,8 @@ import java.util.function.Predicate;
 
 import com.badlogic.gdx.math.Vector2;
 
-import io.github.Nudgi.Corner;
-import io.github.Nudgi.Direction;
+import io.github.Nudgi.util.Corner;
+import io.github.Nudgi.util.Direction;
 
 public class Board {
     private final Tile[][] tiles;
@@ -77,7 +77,7 @@ public class Board {
         moveTile(movedTiles, tiles[fromX][fromY], toX, toY);
     }
 
-    public void shift(int index, Direction direction) {
+    private void shift(int index, Direction direction) {
         Tile wrap;
         List<TileInfo> movedTiles = new ArrayList<>();
 
@@ -306,26 +306,22 @@ public class Board {
      * @param amount the maximum amount of tiles to return
      * @param conds the conditions, if any, that selected tiles must pass. Any tile may be present
      * if no conditions are specified.
-     * @return An unmodifiable list containing up to {@code amount} randomly selected tiles meeting
+     * @return A list containing up to {@code amount} randomly selected tiles meeting
      * all specified conditions, if any.
      * @throws IndexOutOfBoundsException if {@code amount < 0}
      * @throws NullPointerException if {@code conds == null} or any element in {@code conds} is {@code null}
      */
     @SafeVarargs 
-    public final List<Tile> randomTiles(int amount, Predicate<Tile>... conds) {
+    public final List<TileInfo> randomTiles(int amount, Predicate<Tile>... conds) {
         List<TileInfo> available = getTiles();
         var conditions = List.of(conds);
 
         available.removeIf(t -> !meetsConditions(t.tile(), conditions));
-        if (amount >= available.size()) {
-            return available.stream().map(TileInfo::tile).toList();
+        if (amount < available.size()) {
+            Collections.shuffle(available);
         }
 
-        Collections.shuffle(available);
-
-        return available.subList(0, amount).stream()
-            .map(TileInfo::tile)
-            .toList();
+        return available.subList(0, Math.min(amount, available.size()));
     }
 
 

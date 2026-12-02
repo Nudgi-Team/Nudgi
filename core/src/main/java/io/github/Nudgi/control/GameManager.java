@@ -112,9 +112,9 @@ public class GameManager implements Disposable, MessageHandler {
 
     private TreasureTileInfo[] generateTreasures() {
         TreasureTileInfo[] results = new TreasureTileInfo[TreasureManager.TREASURE_COUNT];
-        List<Tile> tiles = board.randomTiles(results.length, not(board::empty), not(board::isCorner));
+        List<TileInfo> tiles = board.randomTiles(results.length, not(board::empty), not(board::isCorner));
         for (int i = 0; i < results.length; i++) {
-            results[i] = new TreasureTileInfo(i, tiles.get(i).getID());
+            results[i] = new TreasureTileInfo(i, tiles.get(i).tile().getID());
         }
         return results;
     }
@@ -294,11 +294,12 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void spawnRandomPowers(int amount) {
-        List<Tile> tiles = board.randomTiles(amount, not(board::empty), not(board::isCorner), not(board::hasPower));
-        for (Tile tile: tiles) {
+        List<TileInfo> tiles = board.randomTiles(amount, not(board::empty), not(board::isCorner), not(board::hasPower));
+        for (var tileInfo: tiles) {
+            var tile = tileInfo.tile();
             PowerUp powerUp = PowerUp.SPEED_BOOST;
-            var info = new PowerUpTileInfo(powerUp, tile.getID());
-            client.send(new PowerUpPlacedMessage(info));
+            var powerInfo = new PowerUpTileInfo(powerUp, tile.getID());
+            client.send(new PowerUpPlacedMessage(powerInfo));
         }
     }
 

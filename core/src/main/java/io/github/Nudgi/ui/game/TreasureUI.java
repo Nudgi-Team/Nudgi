@@ -7,12 +7,12 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 
-import io.github.Nudgi.Corner;
 import io.github.Nudgi.entities.Player;
 import io.github.Nudgi.entities.PlayerManager;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;
+import io.github.Nudgi.util.Corner;
 
 
 public final class TreasureUI implements Showable {

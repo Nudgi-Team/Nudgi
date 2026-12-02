@@ -1,4 +1,4 @@
-package io.github.Nudgi;
+package io.github.Nudgi.util;
 
 import java.util.concurrent.ThreadLocalRandom;
 

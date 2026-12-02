@@ -17,7 +17,8 @@ public class GameServer implements MessageHandler {
     public static final int DEFAULT_PORT = 5000;
     private static final int TREASURES_PER_PLAYER = TreasureManager.TREASURE_COUNT / PlayerManager.MAX_PLAYERS;
 
-    private final int port, maxPlayers, tileCount;
+    private final int port, maxPlayers;
+    // private final int tileCount;
     private final BoardMessage boardMessage;
     private final List<ClientHandler> clients = new CopyOnWriteArrayList<>();
     private final Object lock = new Object();
@@ -30,7 +31,7 @@ public class GameServer implements MessageHandler {
         this.port = port;
         this.maxPlayers = maxPlayers;
         this.boardMessage = boardMessage;
-        this.tileCount = tileCount; // Allows for dynamic board sizes in the future
+        // this.tileCount = tileCount; // Allows for dynamic board sizes in the future
         this.turnManager = new TurnManager(this::connectedIds,
             id -> {
                 broadcast(new TurnMessage(id));

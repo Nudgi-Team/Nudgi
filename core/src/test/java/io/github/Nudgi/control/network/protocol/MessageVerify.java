@@ -5,12 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Deque;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -20,6 +15,8 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.headless.HeadlessApplication;
 import com.badlogic.gdx.backends.headless.HeadlessApplicationConfiguration;
+
+import io.github.Nudgi.util.SealedWalker;
 
 public class MessageVerify {
     @BeforeAll
@@ -32,36 +29,18 @@ public class MessageVerify {
         Gdx.gl20 = mock();
     } 
 
-    @SuppressWarnings("unchecked")
-    private <T> List<Class<? extends T>> typedPermittedSubclassesOf(Class<T> clazz) {
-        return Arrays.asList((Class<? extends T>[])clazz.getPermittedSubclasses());
-    }
-
     // inheritance hierarchy checks for final/sealed modifiers
-    private List<Class<? extends Message>> getConcreteSubclasses(Set<String> initErrors) {
-        List<Class<? extends Message>> init = typedPermittedSubclassesOf(Message.class);
-
-        Deque<Class<? extends Message>> processing = new ArrayDeque<>();
-        List<Class<? extends Message>> current = new ArrayList<>();
-
-        processing.addAll(init);
-        while (!processing.isEmpty()) {
-            Class<? extends Message> element = processing.pop();
+    private void verifyHierarchy(Set<String> initErrors, Set<Class<? extends Message>> subclasses) {
+        for (var element: subclasses) {
             if (Modifier.isAbstract(element.getModifiers())) {
                 if (!element.isSealed()) {
                     initErrors.add("error: expected 'sealed' in abstract subclass declaration for " + element);
-                    continue;
                 }
-                processing.addAll(typedPermittedSubclassesOf(element));
             }
-            else {
-                if (!Modifier.isFinal(element.getModifiers())) {
-                    initErrors.add("error: expected 'final' in concrete subclass declaration for " + element);
-                }
-                current.add(element);
+            else if (!Modifier.isFinal(element.getModifiers())) {
+                initErrors.add("error: expected 'final' in concrete subclass declaration for " + element);
             }
         }
-        return current;
     }
 
     private Constructor<? extends Message> findConstructor(Class<? extends Message> clazz)
@@ -96,7 +75,12 @@ public class MessageVerify {
     @Test 
     void verifyMessageInvariants() {
         Set<String> initErrors = new HashSet<>();
-        for (Class<? extends Message> clazz: getConcreteSubclasses(initErrors)) {
+        var subclasses = SealedWalker.walkHierarchy(Message.class);
+        subclasses.remove(Message.class);
+    
+        verifyHierarchy(initErrors, subclasses);
+
+        for (Class<? extends Message> clazz: subclasses) {
             checkConstructor(clazz, initErrors);
         }
         checkErrors(initErrors);

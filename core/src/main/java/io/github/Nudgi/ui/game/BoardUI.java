@@ -26,7 +26,6 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.Scaling;
 
-import io.github.Nudgi.Direction;
 import io.github.Nudgi.entities.Board;
 import io.github.Nudgi.entities.Enemy;
 import io.github.Nudgi.entities.Player;
@@ -41,6 +40,7 @@ import io.github.Nudgi.ui.ComposedActions;
 import io.github.Nudgi.ui.OnClickListener;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.UIService;
+import io.github.Nudgi.util.Direction;
 
 public final class BoardUI implements Disposable, Showable {
     private final Texture highlight = new Texture("highlight.png");
@@ -351,6 +351,8 @@ public final class BoardUI implements Disposable, Showable {
             arrowImage.setRotation(shiftArrowID.dir().degrees());
             arrowImage.addListener(listener);
         }
+
+        
 
         @Override 
         public void show() {

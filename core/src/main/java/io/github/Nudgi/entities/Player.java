@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 
 import com.badlogic.gdx.utils.Null;
 
-import io.github.Nudgi.Corner;
+import io.github.Nudgi.util.Corner;
 
 /**
  * Represents a client connected to the game.

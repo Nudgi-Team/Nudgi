@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
-import io.github.Nudgi.Corner;
+import io.github.Nudgi.util.Corner;
 
 /**
  * A class that oversees the lifecycle of Players.

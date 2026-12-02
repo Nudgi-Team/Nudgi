@@ -1,16 +1,16 @@
 package io.github.Nudgi.control.network.protocol;
 
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
-import java.util.ArrayDeque;
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
+
+import io.github.Nudgi.util.SealedWalker;
 
 
 /**
@@ -125,25 +125,27 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
     private static final String DELIMITER_STR = String.valueOf(DELIMITER);
     private static final Map<Class<? extends Message>, String> CLASS_TO_STR = new HashMap<>();
     private static final Map<String, Class<? extends Message>> STR_TO_CLASS = new HashMap<>();
+    private static final Map<Class<? extends Message>, Constructor<? extends Message>> CONSTRUCTORS = new HashMap<>();
 
-    @SuppressWarnings("unchecked")
-    private static <T> List<Class<? extends T>> permittedSubclassesOf(Class<T> clazz) {
-        return List.of((Class<? extends T>[])clazz.getPermittedSubclasses());
+    private static Constructor<? extends Message> findConstructor(Class<? extends Message> clazz) {
+        try {
+            return (clazz.getDeclaredConstructors().length == 1)
+                ? clazz.getDeclaredConstructor()
+                : clazz.getDeclaredConstructor(SourceContext.class, String[].class);
+        }
+        catch (NoSuchMethodException e) {
+            throw new IllegalStateException("error: no matching constructor for class " + clazz, e);
+        }
     }
 
     static {
-        var initialSubclasses = permittedSubclassesOf(Message.class);
-        var processing = new ArrayDeque<>(initialSubclasses);
-        
-        while (!processing.isEmpty()) {
-            var element = processing.pop();
-            if (element.isSealed()) {
-                var additional = permittedSubclassesOf(element);
-                processing.addAll(additional);
-                continue;
-            }
-            CLASS_TO_STR.put(element, element.getSimpleName());
-            STR_TO_CLASS.put(element.getSimpleName(), element);
+        var allSubclasses = SealedWalker.walkHierarchy(Message.class);
+        allSubclasses.removeIf(c -> Modifier.isAbstract(c.getModifiers()));
+
+        for (var subclass: allSubclasses) {
+            CLASS_TO_STR.put(subclass, subclass.getSimpleName());
+            STR_TO_CLASS.put(subclass.getSimpleName(), subclass);
+            CONSTRUCTORS.put(subclass, findConstructor(subclass));
         }
     }
 
@@ -159,14 +161,7 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
      * @throws NullPointerException if source is {@code null}
      */
     protected Message(SourceContext source) {
-        header = new Header(CLASS_TO_STR.get(getClass()), source);
-    }
-
-    private static Constructor<? extends Message> findConstructor(Class<? extends Message> clazz)
-    throws NoSuchMethodException {
-        return (clazz.getDeclaredConstructors().length == 1)
-            ? clazz.getDeclaredConstructor()
-            : clazz.getDeclaredConstructor(SourceContext.class, String[].class);
+        header = new Header(getClass(), source);
     }
 
     private static String formatArgumentErrorDump(String[] args) {
@@ -184,7 +179,7 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
     private static Message asDeserialized(Header header, String[] args)
     throws ExceptionInDeserializerException {
         try {
-            Constructor<? extends Message> constructor = findConstructor(header.categoryAsClass());
+            Constructor<? extends Message> constructor = CONSTRUCTORS.get(header.categoryAsClass());
             constructor.setAccessible(true);
 
             return (constructor.getParameterCount() == 2)
@@ -196,7 +191,7 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
                 "Error during deserialization: " + e.getCause() + '\n'
                 + "With arguments: " + formatArgumentErrorDump(args), e.getCause());
         }
-        catch(NoSuchMethodException | IllegalAccessException | InstantiationException impossible) {
+        catch(IllegalAccessException | InstantiationException impossible) {
             throw new IllegalStateException(impossible);
         }
     }
@@ -545,14 +540,18 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
 
     private record Header(String category, SourceContext source) {
         Header { 
-            Objects.requireNonNull(category); // should not happen
+            Objects.requireNonNull(category); 
             Objects.requireNonNull(source);
             if (STR_TO_CLASS.get(category) == null) { 
                 throw new IllegalArgumentException("Invalid category " + category);
             }
         }
 
-        private Class<? extends Message> categoryAsClass() {
+        Header(Class<? extends Message> categoryClass, SourceContext source) {
+            this(CLASS_TO_STR.get(categoryClass), source);
+        }
+
+        Class<? extends Message> categoryAsClass() {
             return STR_TO_CLASS.get(category);
         }
 

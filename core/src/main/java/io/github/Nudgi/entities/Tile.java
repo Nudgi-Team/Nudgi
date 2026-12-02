@@ -1,7 +1,7 @@
 package io.github.Nudgi.entities;
 
-import io.github.Nudgi.Direction;
 import io.github.Nudgi.entities.Tile.TransitionInfo.*;
+import io.github.Nudgi.util.Direction;
 
 import java.util.ArrayList;
 import java.util.Objects;

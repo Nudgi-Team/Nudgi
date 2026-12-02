@@ -1,7 +1,7 @@
 package io.github.Nudgi.control.network.protocol;
 
-import io.github.Nudgi.Direction;
 import io.github.Nudgi.entities.ShiftID;
+import io.github.Nudgi.util.Direction;
 
 public final class ShiftMessage extends Message {
     private final ShiftID id;

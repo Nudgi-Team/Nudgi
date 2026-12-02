@@ -89,7 +89,7 @@ public class Board {
 
             for (int i = 0; i < bounds; i++) {
                 arr[i] = new ShiftArrow(new ShiftID(i+1, dir));
-                
+
                 Vector2 worldPos = toWorldPos(getArrowGridPos(arr[i]));
                 Image arrowImage = arr[i].getActor();
                 arr[i].setPosition(worldPos);
@@ -259,6 +259,7 @@ public class Board {
     public void initializeEnemy(Enemy e, Vector2 startingLocation) {
         Tile start = fetchTile(startingLocation);
         start.addEnemy(e);
+    }
     public boolean playerOnPosition(Player player, Vector2 pos) {
         return getPlayerPosition(player).epsilonEquals(pos);
     }
@@ -347,8 +348,8 @@ public class Board {
         while (generated < amount) {
             int index = ThreadLocalRandom.current().nextInt(0, available.size());
             Tile target = available.get(index);
-            
-            if (!forbiddenTiles.contains(target)) { 
+
+            if (!forbiddenTiles.contains(target)) {
                 results[generated++] = target;
                 available.remove(target);
             }

@@ -23,11 +23,10 @@ public class TheChaser extends Enemy{
      * @param y
      * @param width         the width of the Image.
      * @param height        the height of the Image.
-     * @param stage         the {@link Stage} to place the Image onto.
      * @param enemyID       a unique identifier for this instance.
      */
-    public TheChaser(float x, float y, float width, float height, Stage stage, int enemyID) {
-        super(x, y, width, height, stage, enemyID, "TheChaser.png");
+    public TheChaser(float x, float y, float width, float height, int enemyID) {
+        super(x, y, width, height, enemyID, "TheChaser.png");
     }
 
 

@@ -64,6 +64,7 @@ public class NetworkController {
         switch(msg) {
             case null                   -> System.out.println("null message - no effect");
             case PlayerMovedMessage m   -> handler.onPlayerMoved(id, m);
+            case PlayerRespawnedMessage m -> handler.onPlayerRespawned(id, m);
             case EnemyMovedMessage m      -> handler.onEnemyMoved(id, m);
             case BoardMessage m         -> handler.onBoard(id, m);
             case ShiftMessage m         -> handler.onShift(id, m);

@@ -1,6 +1,7 @@
 package io.github.Nudgi.entities;
 
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
@@ -212,6 +213,8 @@ public class Tile extends Entity<Stack> {
     @Override
     public void setPosition(Vector2 to) {
         super.setPosition(to);
+    }
+
     public void addTreasure(int treasure) {
         this.treasure = treasure;
         tileGraphics.addActor(TreasureManager.TREASURES[treasure]);

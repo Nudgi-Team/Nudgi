@@ -8,11 +8,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import io.github.Nudgi.MessageHandler;
 import io.github.Nudgi.NetworkController;
-import io.github.Nudgi.entities.Player;
 import io.github.Nudgi.TreasureManager;
 import io.github.Nudgi.entities.PlayerManager;
 import io.github.Nudgi.network.protocol.*;
-import io.github.Nudgi.network.protocol.EnemyMovedMessage;
 import io.github.Nudgi.network.protocol.Message.MessageDeserializationException;
 
 public class GameServer implements MessageHandler {
@@ -28,7 +26,7 @@ public class GameServer implements MessageHandler {
     private volatile boolean running;
 
     // Standard server attributes
-    public GameServer(int port, int maxPlayers, BoardMessage boardMessage, int tileCount, Runnable onRoundEnd) {
+    public GameServer(int port, int maxPlayers, BoardMessage boardMessage, Runnable onRoundEnd, int tileCount) {
         this.port = port;
         this.maxPlayers = maxPlayers;
         this.boardMessage = boardMessage;
@@ -38,8 +36,9 @@ public class GameServer implements MessageHandler {
                 broadcast(new TurnMessage(id));
                 broadcast(new StepMessage(TurnStep.SHIFTING));
             },
-            onRoundEnd
+                onRoundEnd
             );
+
     }
 
     public void start() throws IOException {
@@ -100,6 +99,15 @@ public class GameServer implements MessageHandler {
     }
 
     @Override
+    public void onEnemyMoved(int from, EnemyMovedMessage m) {
+        broadcast(m);
+    }
+
+    @Override
+    public void onPlayerRespawned(int from, PlayerRespawnedMessage m) {
+        broadcast(m);
+    }
+    @Override
     public void onWin(int from, WinMessage m) {
         broadcast(m);
         turnManager.setStep(null);
@@ -114,26 +122,11 @@ public class GameServer implements MessageHandler {
     }
 
     @Override
-    public void onEnemyMoved(int from, EnemyMovedMessage m) {
-        broadcast(m);
-    }
-
-    @Override
-    public void onPlayerRespawned(int from, PlayerRespawnedMessage m) {
-        broadcast(m);
-    }
-
-    @Override
-    public void onStart(int from) { // Allows host to start the game in the future
-        if (from == 0) {
-            broadcast(new StartNotification());
-            turnManager.refresh();
-    @Override 
     public void onTreasure(int from, TreasureMessage m) {
         broadcast(m);
     }
 
-    @Override 
+    @Override
     public void onStart(int from) {
         if (from != 0) { return; }
         broadcast(new StartNotification());
@@ -143,6 +136,7 @@ public class GameServer implements MessageHandler {
             broadcast(new TreasureInitMessage(assignments, client.id));
         }
     }
+
 
     // Gets IP Address(s) for clients to type in, obviously needs to be communicated in person as it's posted in the title
     public static List<String> getLanAddresses() {
@@ -156,7 +150,6 @@ public class GameServer implements MessageHandler {
         } catch (SocketException ignored) {}
         return result;
     }
-
 
     private class ClientHandler implements Runnable {
         private final Socket socket;

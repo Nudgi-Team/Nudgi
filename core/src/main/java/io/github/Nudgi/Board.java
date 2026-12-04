@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 
+import io.github.Nudgi.entities.Enemy;
 import io.github.Nudgi.entities.Player;
 import io.github.Nudgi.entities.ShiftArrow;
 import io.github.Nudgi.entities.Tile;
@@ -76,7 +77,7 @@ public class Board {
         else {
             pos.add(0, index);
         }
-        
+
         return pos;
     }
 
@@ -88,7 +89,7 @@ public class Board {
 
             for (int i = 0; i < bounds; i++) {
                 arr[i] = new ShiftArrow(new ShiftID(i+1, dir));
-                
+
                 Vector2 worldPos = toWorldPos(getArrowGridPos(arr[i]));
                 Image arrowImage = arr[i].getActor();
                 arr[i].setPosition(worldPos);
@@ -206,13 +207,18 @@ public class Board {
             .orElseThrow(() -> new IllegalArgumentException("For input player " + p.getID())).pos();
     }
 
+    public Vector2 getEnemyPosition(Enemy e) {
+        return search(info -> info.tile().containsEnemy(e))
+            .orElseThrow(IllegalArgumentException::new).pos();
+    }
+
+
     /**
      * Moves the player from one tile to another.
      * Do not use this method if the player isn't already on the board (use {@code initializePlayer} instead).
      * This method will also move the Player's Image.
      * @param p the player to be moved
      * @param newLocation where their new location will be
-     * @see Board#initializePlayer(Player, Vector2)
      */
     public void movePlayer(Player p, Vector2 newLocation) {
         Tile startingTile = fetchTile(getPlayerPosition(p));
@@ -223,6 +229,19 @@ public class Board {
         startingTile.removePlayer(p);
         endingTile.addPlayer(p);
     }
+
+    public void moveEnemy(Enemy e, Vector2 newLocation) {
+        Tile startingTile = fetchTile(getEnemyPosition(e));
+        Tile endingTile = fetchTile(newLocation);
+
+
+        e.setPosition(toWorldPos(newLocation));
+
+
+        startingTile.removeEnemy(e);
+        endingTile.addEnemy(e);
+    }
+
 
     /**
      * Must be called exactly once for each player upon starting the game.
@@ -236,6 +255,10 @@ public class Board {
         start.addPlayer(p);
     }
 
+    public void initializeEnemy(Enemy e, Vector2 startingLocation) {
+        Tile start = fetchTile(startingLocation);
+        start.addEnemy(e);
+    }
     public boolean playerOnPosition(Player player, Vector2 pos) {
         return getPlayerPosition(player).epsilonEquals(pos);
     }
@@ -324,8 +347,8 @@ public class Board {
         while (generated < amount) {
             int index = ThreadLocalRandom.current().nextInt(0, available.size());
             Tile target = available.get(index);
-            
-            if (!forbiddenTiles.contains(target)) { 
+
+            if (!forbiddenTiles.contains(target)) {
                 results[generated++] = target;
                 available.remove(target);
             }
@@ -405,14 +428,58 @@ public class Board {
         return visited;
     }
 
+    /**
+     * BFS from {@code from} through non-blocked tiles to the nearest tile matching {@code isTarget}.
+     * @return the first step of the shortest path, or empty if already on a target or none is reachable.
+     */
+    public Optional<Vector2> nextStepToward(Vector2 from, Predicate<Tile> isTarget) {
+        if (isTarget.test(fetchTile(from))) return Optional.empty();
 
-    public Vector2 toGrid(Vector2 worldPos) {
-        float gx = (worldPos.x - position.x) / tileSize;
-        float gy = (worldPos.y - position.y) / tileSize;
 
-        int x = (int)Math.floor(gx);
-        int y = (int)Math.floor(gy);
+        Map<Vector2, Vector2> cameFrom = new HashMap<>();
+        Deque<Vector2> queue = new ArrayDeque<>();
+        cameFrom.put(from, null);
+        queue.add(from);
 
-        return new Vector2(x, y);
+
+        while (!queue.isEmpty()) {
+            Vector2 cur = queue.poll();
+            for (Vector2 next : getAdjacentPositions(cur, true)) {
+                if (cameFrom.containsKey(next)) continue;
+                cameFrom.put(next, cur);
+                if (isTarget.test(fetchTile(next))) {
+                    // Walk back to the tile adjacent to the start
+                    Vector2 step = next;
+                    while (!cameFrom.get(step).equals(from)) step = cameFrom.get(step);
+                    return Optional.of(step);
+                }
+                queue.add(next);
+            }
+        }
+        return Optional.empty();
     }
+
+    public boolean enemyWithinOneTile(Vector2 pos){
+        Tile currentTile = fetchTile(pos);
+        if(currentTile.hasEnemy()) return true;
+
+
+        for(Vector2 position : getAdjacentPositions(pos, true)){
+            if(fetchTile(position).hasEnemy()) return true;
+        }
+
+
+        return false;
+    }
+
+    public Vector2 getRandomValidPos() {
+        int xPos = 0;
+        int yPos = 0;
+        do{
+            xPos = ThreadLocalRandom.current().nextInt((int)gridSize.x);
+            yPos = ThreadLocalRandom.current().nextInt((int)gridSize.y);
+        }while(fetchTile(new Vector2(xPos,yPos)).getPaths() == 0);
+        return new Vector2(xPos, yPos);
+    }
+
 }

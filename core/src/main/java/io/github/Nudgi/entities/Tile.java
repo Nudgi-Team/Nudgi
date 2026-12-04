@@ -1,6 +1,7 @@
 package io.github.Nudgi.entities;
 
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
@@ -25,6 +26,8 @@ public class Tile extends Entity<Stack> {
     private final Image tileImage;
     private final Stack tileGraphics;
     private ArrayList<Player> players = new ArrayList<>();
+    private ArrayList<Enemy> enemies = new ArrayList<>();
+
     private Integer treasure = null;
 
     public Tile(boolean north, boolean south, boolean east, boolean west, int tileID){
@@ -63,7 +66,7 @@ public class Tile extends Entity<Stack> {
 
     private void generatePaths(){
         // Choose some path amount, more likely to be 2 or 3
-        int[] allowed = {2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 0};
+        int[] allowed = {2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4};
         int pathAmount = allowed[ThreadLocalRandom.current().nextInt(allowed.length)];
 
         // Flip paths bits to 1 if they are a path
@@ -99,7 +102,7 @@ public class Tile extends Entity<Stack> {
                 }
                 break;
             case 4: sprite = new Texture("FourWayTile.png");break;
-            default: 
+            default:
                 sprite = new Texture("EmptyTile.png");
                 break;
         }
@@ -165,6 +168,26 @@ public class Tile extends Entity<Stack> {
         tileGraphics.removeActor(p.getActor());
     }
 
+
+    public ArrayList<Enemy> getEnemiesOnTile() {
+        return new ArrayList<>(enemies);
+    }
+
+    public boolean containsEnemy(Enemy e) {
+        return enemies.contains(e);
+    }
+
+    public void addEnemy(Enemy e) {
+        enemies.add(e);
+        tileGraphics.addActor(e.getActor());
+    }
+
+    public void removeEnemy(Enemy e) {
+        enemies.remove(e);
+        tileGraphics.removeActor(e.getActor());
+    }
+
+
     public boolean isHighlighted() {
         return highlightedImage.isVisible();
     }
@@ -195,4 +218,12 @@ public class Tile extends Entity<Stack> {
     public Optional<Integer> getTreasure() {
         return Optional.ofNullable(treasure);
     }
+
+    public boolean hasEnemy(){
+        return !enemies.isEmpty();
+    }
+    public boolean hasPlayer(){
+        return !players.isEmpty();
+    }
+
 }

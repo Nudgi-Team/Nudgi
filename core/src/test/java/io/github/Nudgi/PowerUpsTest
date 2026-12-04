@@ -1,0 +1,52 @@
+
+Powerup Spawning:
+Action: spawn powerup
+Expected:
+Evenly distributed across board
+Must be on board
+
+Initial Powerup Spawning:
+Action: Game started
+Expected:
+3 treasures should be spawned
+
+Continued Powerup Spawning:
+Action: All players moved
+Expected:
+Should be a 25% chance to spawn a new treasure
+
+
+Powerup Collection:
+Action: Player lands on tile with powerup
+Expected:
+Only collect powerup if there’s enough space in the players inventory
+Powerup is removed from the board
+Powerup is added to the players inventory
+
+Inventory:
+Inventory Creation
+Action: Game starts
+Expected:
+Each player is given their own empty inventory
+Each player inventory is displayed on screen
+Each inventory should have 3 slots
+
+Add Powerup to Inventory:
+Action: Collect Powerup
+Expected:
+Powerup is added to the next available inventory slot
+Powerup image is added to the inventory visuals
+Powerup is removed from the board on every client
+
+
+Powerup Usage:
+Use Powerup at Valid Time:
+Action: Click on powerup visuals
+Expected:
+Powerup is removed from inventory and visuals are updated across clients
+Powerup effect is activated.
+
+Use Powerup at Invalid Time:
+Action: Click on powerup visuals
+Expected:
+Powerup is not used

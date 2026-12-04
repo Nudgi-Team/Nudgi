@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
+import java.util.HashSet;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -38,6 +39,7 @@ import io.github.Nudgi.network.protocol.EnemyMovedMessage;
 import io.github.Nudgi.network.protocol.Message.MessageDeserializationException;
 import io.github.Nudgi.network.protocol.TreasureMessage.Delta;
 
+
 public class GameManager implements Disposable, MessageHandler {
     private final Board board;
     private final Consumer<Runnable> mainThread;   // runs something on the render thread
@@ -58,6 +60,7 @@ public class GameManager implements Disposable, MessageHandler {
     private boolean devMode = false;
     private Consumer<Message> dispatcher;
 
+    private final Set<Integer> respawning = new HashSet<>();   // player IDs with a respawn message in flight (render thread only)
     private volatile boolean enemiesPending;   // set by the server at round end, consumed after the last player's move is applied
 
     private final Enemy[] enemies = new Enemy[4];
@@ -323,6 +326,7 @@ public class GameManager implements Disposable, MessageHandler {
         Player player = PlayerManager.fetchPlayer(m.getPlayerID());
         TileInfo target = board.fetchTile(m.getTileID());
         movePlayer(player, target.pos());
+        respawning.remove(m.getPlayerID());
     }
 
     @Override
@@ -407,25 +411,23 @@ public class GameManager implements Disposable, MessageHandler {
     private void checkForDeath(){
 
         if(server == null) return;
-        for(Enemy enemy : enemies){
-            for(Player player : PlayerManager.getPlayers()){
-                System.out.println(
-                        "Player " + player.getID() +
-                                " at " + board.getPlayerPosition(player) +
-                                " Enemy " + enemy.getID() +
-                                " at " + board.getEnemyPosition(enemy)
-                );
+        for(Player player : PlayerManager.getPlayers()){
+            // A respawn for this player is already on its way, don't send another
+            if (respawning.contains(player.getID())) continue;
+            for(Enemy enemy : enemies){
+
                 if (board.getPlayerPosition(player).equals(board.getEnemyPosition(enemy))){
 
-                    System.out.println("COLLISION!");
+                    System.out.println("COLLISION! Player " + player.getID() + " hit Enemy " + enemy.getID());
                     Vector2 newPos;
                     do{
                         newPos = board.getRandomValidPos();
                     }while(board.enemyWithinOneTile(newPos));
                     System.out.println("RESPAWNING PLAYER");
 
+                    respawning.add(player.getID());
                     client.send(new PlayerRespawnedMessage(player.getID(), board.fetchTile(newPos).getID()));
-                    return;
+                    break;
                 }
             }
         }

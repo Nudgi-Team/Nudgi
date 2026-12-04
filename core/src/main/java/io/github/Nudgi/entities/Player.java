@@ -5,14 +5,12 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.function.Consumer;
 
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
-import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.Null;
 
-import io.github.Nudgi.Corner;
+import io.github.Nudgi.util.Corner;
 
 /**
  * Represents a client connected to the game.
@@ -21,16 +19,21 @@ import io.github.Nudgi.Corner;
  * - host: This player represents the host, or server, of the session.
  * - you: This player represents "you", defined as the Player object representing this client.
  */
-public class Player extends Entity<Image> implements Disposable {
-    private final Texture playerTexture = new Texture("Player.png");
+public class Player {
+    public static final int POWER_SLOT_COUNT = 3;
+
     private final int playerID;
     private final boolean host;
     private final boolean you;
     private final Corner startingCorner;
+
     private final Deque<Integer> treasuresToHunt = new ArrayDeque<>();
     private final Deque<Integer> treasuresCollected = new ArrayDeque<>();
+    private final PowerUp[] powerUps = new PowerUp[POWER_SLOT_COUNT];
+
     private final List<Runnable> treasuresChangedListeners = new ArrayList<>();
-    
+    private final List<Consumer<PowerUpSlotChange>> powerUpChangedListeners = new ArrayList<>();
+
     /**
      * Creates a new Player.
      * @param playerID a unique identifier for this instance.
@@ -39,8 +42,6 @@ public class Player extends Entity<Image> implements Disposable {
      * @param isYou whether this player is "you".
      */
     public Player(int playerID, Corner corner, boolean isHost, boolean isYou) {   
-        super(new Image());
-        getActor().setDrawable(new TextureRegionDrawable(playerTexture));
         this.playerID = playerID;
         startingCorner = corner;
         host = isHost;
@@ -76,6 +77,10 @@ public class Player extends Entity<Image> implements Disposable {
         treasuresChangedListeners.add(listener);
     }
 
+    public void addPowerUpListener(Consumer<PowerUpSlotChange> listener) {
+        powerUpChangedListeners.add(listener);
+    }
+
     public void assignTreasures(int[] treasures) {
         for (int i = 0; i < treasures.length; i++) {
             treasuresToHunt.add(treasures[i]);
@@ -95,6 +100,49 @@ public class Player extends Entity<Image> implements Disposable {
     public void collectTreasure() {
         moveTop(treasuresToHunt, treasuresCollected);
         System.out.println("Treasure collected!");
+    }
+
+    private OptionalInt nextFreePowerSlot() {
+        for (int i = 0; i < powerUps.length; i++) {
+            if (powerUps[i] == null) { return OptionalInt.of(i); }
+        }
+        return OptionalInt.empty();
+    }
+
+    public void collectPowerup(PowerUp powerUp) {
+        nextFreePowerSlot().ifPresent(i -> {
+            powerUps[i] = powerUp;
+            for (Consumer<PowerUpSlotChange> listener: powerUpChangedListeners) {
+                listener.accept(new PowerUpSlotChange(powerUp, i, SlotChange.COLLECTED));
+            }
+        });
+    }
+
+    public boolean powerUpInventoryFull() {
+        return nextFreePowerSlot().isEmpty();
+    }
+
+    /**
+     * Uses a powerup in the target slot.
+     * @param slot the slot number, between 0 and 2.
+     */
+    public void usePowerUp(int slot) {
+        if (powerUps[slot] != null) {
+            for (Consumer<PowerUpSlotChange> listener: powerUpChangedListeners) {
+                listener.accept(new PowerUpSlotChange(powerUps[slot], slot, SlotChange.USED));
+            }
+        }
+        powerUps[slot] = null;
+    }
+
+    /**
+     * Gets a power up in a specific slot, if one exists.
+     * @param slot the slot number, between 0 and 2.
+     * @return An Optional containing the power up in this slot, if any;
+     * otherwise an empty Optional.
+     */
+    public Optional<PowerUp> getPowerupInSlot(int slot) {
+        return Optional.ofNullable(powerUps[slot]);
     }
 
     /**
@@ -131,8 +179,10 @@ public class Player extends Entity<Image> implements Disposable {
         return treasuresToHunt.size();
     }
 
-    @Override 
-    public void dispose() {
-        playerTexture.dispose();
+    public record PowerUpSlotChange(PowerUp powerUp, int slot, SlotChange changeType) {}
+
+    public enum SlotChange {
+        COLLECTED,
+        USED,
     }
 }

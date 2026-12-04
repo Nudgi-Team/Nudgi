@@ -1,12 +1,13 @@
 package io.github.Nudgi.entities;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
-import io.github.Nudgi.Corner;
+import io.github.Nudgi.util.Corner;
 
 /**
  * A class that oversees the lifecycle of Players.
@@ -50,7 +51,6 @@ public final class PlayerManager {
     public static void remove(int playerID) {
         if (players[playerID] != null) { 
             onPlayerRemoved.accept(playerID);
-            players[playerID].dispose();
         }
         players[playerID] = null;
     }
@@ -90,7 +90,6 @@ public final class PlayerManager {
         onPlayerRemoved = DEFAULT_ACTION;
     }
 
-
     /**
      * Fetches a player based on their ID.
      * @param byID the ID of the player to fetch.
@@ -118,19 +117,30 @@ public final class PlayerManager {
     }
 
     /**
+     * Returns the Player object representing the "host".
+     * @return The "host" Player object.
+     * @throws IllegalStateException if no "host" Player object is present.
+     */
+    public static Player getHost() {
+        return existingPlayerStream()
+            .filter(Player::isHost)
+            .findFirst()
+            .orElseThrow(IllegalStateException::new);
+    }
+
+    /**
      * Returns all players currently in the game.
-     * @return an array containing all players in game.
+     * @return an unmodifiable List containing all players in game.
      * @see #getPlayerIDs()
      */
-    public static Player[] getPlayers() {
-        return existingPlayerStream().toArray(Player[]::new);
+    public static List<Player> getPlayers() {
+        return existingPlayerStream().toList();
     }
 
     /**
      * Removes all Players from the game.
      */
     public static void clear() {
-        existingPlayerStream().forEach(Player::dispose);
         players = new Player[MAX_PLAYERS];
     }
 

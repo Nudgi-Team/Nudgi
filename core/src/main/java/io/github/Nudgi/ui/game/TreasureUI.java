@@ -7,21 +7,21 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 
-import io.github.Nudgi.Corner;
 import io.github.Nudgi.entities.Player;
 import io.github.Nudgi.entities.PlayerManager;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;
+import io.github.Nudgi.util.Corner;
 
 
-public class TreasureUI implements Showable {
+public final class TreasureUI implements Showable {
     private final NumberLabel[] treasureCounts;
     private final Label[] originalLabels;
     public TreasureUI() {
         treasureCounts = new NumberLabel[PlayerManager.MAX_PLAYERS];
 
-        originalLabels = new Label[PlayerManager.getPlayers().length];
+        originalLabels = new Label[PlayerManager.getPlayers().size()];
         for (int i = 0; i < originalLabels.length; i++) {
             Player player = PlayerManager.fetchPlayer(i);
             treasureCounts[i] = new NumberLabel(player);

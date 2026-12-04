@@ -9,8 +9,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
 /**
  * A stateful ClickListener that allows for functional interface semantics
- * when attaching hooks. This allows behavior to be injected dynamically
- * much easier.
+ * when attaching hooks. This allows behavior to be injected dynamically.
+ * @see OnInputListener
  */
 public class OnClickListener extends ClickListener {
     private static final Consumer<ClickEvent> DEFAULT_ACTION = _ -> {};
@@ -101,11 +101,12 @@ public class OnClickListener extends ClickListener {
      * @param event
      * @param x
      * @param y
-     * @apiNote This method is called internally by the LibGDX engine - 
+     * @deprecated This method is called internally by the LibGDX engine - 
      * see {@link #switchAction(Consumer)} or {@link #chainAction(Consumer)}
      * to register event hooks.
      */
     @Override 
+    @Deprecated
     public void clicked(InputEvent event, float x, float y) {
         action.accept(new ClickEvent(event, x, y));
     }

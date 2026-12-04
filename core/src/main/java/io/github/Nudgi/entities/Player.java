@@ -118,6 +118,10 @@ public class Player {
         });
     }
 
+    public boolean powerUpInventoryFull() {
+        return nextFreePowerSlot().isEmpty();
+    }
+
     /**
      * Uses a powerup in the target slot.
      * @param slot the slot number, between 0 and 2.

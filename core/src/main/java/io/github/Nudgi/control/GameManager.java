@@ -448,6 +448,12 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
 
+    private void landedOnPowerUp(Player player, PowerUp powerUp) {
+        if (!player.powerUpInventoryFull()) {
+            client.send(new PowerUpMessage(powerUp, player.getID(), PowerUpAction.COLLECT));
+        }
+    }
+
     private void handlePowerClick(int slot, PowerUp powerUp) {
         Player you = PlayerManager.getYourself();
         if (turnId != you.getID() || step != TurnStep.MOVING) { return; }
@@ -467,9 +473,7 @@ public class GameManager implements Disposable, MessageHandler {
         Player player = PlayerManager.getYourself();
         client.send(new PlayerMovedMessage(target.getID()));
         target.getTreasure().ifPresent(treasure -> landedOnTreasure(player, treasure));
-        target.getPowerup().ifPresent(powerUp -> 
-            client.send(new PowerUpMessage(powerUp, player.getID(), PowerUpAction.COLLECT))
-        );
+        target.getPowerup().ifPresent(powerUp -> landedOnPowerUp(player, powerUp));
     }
 
     private void handleArrowClick(ShiftID sid) {

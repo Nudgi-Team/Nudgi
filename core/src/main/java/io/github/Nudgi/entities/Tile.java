@@ -66,7 +66,7 @@ public class Tile extends Entity<Stack> {
 
     private void generatePaths(){
         // Choose some path amount, more likely to be 2 or 3
-        int[] allowed = {2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 0};
+        int[] allowed = {2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4};
         int pathAmount = allowed[ThreadLocalRandom.current().nextInt(allowed.length)];
 
         // Flip paths bits to 1 if they are a path

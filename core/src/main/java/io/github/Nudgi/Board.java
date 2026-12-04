@@ -219,7 +219,6 @@ public class Board {
      * This method will also move the Player's Image.
      * @param p the player to be moved
      * @param newLocation where their new location will be
-     * @see Board#initializePlayer(Player, Vector2)
      */
     public void movePlayer(Player p, Vector2 newLocation) {
         Tile startingTile = fetchTile(getPlayerPosition(p));
@@ -460,36 +459,13 @@ public class Board {
         return Optional.empty();
     }
 
-    /*
-    public Vector2 toGrid(Vector2 worldPos) {
-        float gx = (worldPos.x - position.x) / tileSize;
-        float gy = (worldPos.y - position.y) / tileSize;
-
-
-        int x = (int)Math.floor(gx);
-        int y = (int)Math.floor(gy);
-
-
-        return new Vector2(x, y);
-    }
-
-    public Vector2 toGrid(Vector2 worldPos) {
-        float gx = (worldPos.x - position.x) / tileSize;
-        float gy = (worldPos.y - position.y) / tileSize;
-
-        int x = (int)Math.floor(gx);
-        int y = (int)Math.floor(gy);
-
-        return new Vector2(x, y);
-    }*/
-
     public boolean enemyWithinOneTile(Vector2 pos){
         Tile currentTile = fetchTile(pos);
         if(currentTile.hasEnemy()) return true;
 
 
         for(Vector2 position : getAdjacentPositions(pos, true)){
-            if(fetchTile(pos).hasEnemy()) return true;
+            if(fetchTile(position).hasEnemy()) return true;
         }
 
 

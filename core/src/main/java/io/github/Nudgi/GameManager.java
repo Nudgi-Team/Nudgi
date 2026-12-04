@@ -291,8 +291,6 @@ public class GameManager implements Disposable, MessageHandler {
         if (playerWon(player) && myId == player.getID()) {
             client.send(new WinMessage(player.getID()));
         }
-
-        checkForDeath();
     }
 
     @Override
@@ -301,8 +299,6 @@ public class GameManager implements Disposable, MessageHandler {
         TileInfo target = board.fetchTile(m.getTileID());
         moveEnemy(enemy, target.pos());
         generateRandomMovement();
-
-        checkForDeath();
     }
 
     @Override
@@ -411,6 +407,7 @@ public class GameManager implements Disposable, MessageHandler {
 
     private void moveEnemies(){
         if(server != null){
+            checkForDeath();
             for(Enemy enemy : enemies){
                 System.out.println("Moving Enemy: " + enemy.getID());
                 enemy.move(board);

@@ -225,7 +225,7 @@ public class GameManager implements Disposable, MessageHandler {
         started = true;
         try {
             Vector2 size = board.getGridSize();
-            server = new GameServer(GameServer.DEFAULT_PORT, PlayerManager.MAX_PLAYERS, new BoardMessage(board.getAllPaths(), generateTreasures()), this::moveEnemies, (int) (size.x * size.y));
+            server = new GameServer(GameServer.DEFAULT_PORT, PlayerManager.MAX_PLAYERS, new BoardMessage(board.getAllPaths(), generateTreasures()), () -> Gdx.app.postRunnable(this::moveEnemies), (int) (size.x * size.y));
             server.start();
             hostInfo = " - hosting on " + GameServer.getLanAddresses();
             System.out.println("Hosting. Others join with one of: " + GameServer.getLanAddresses());
@@ -291,6 +291,8 @@ public class GameManager implements Disposable, MessageHandler {
         if (playerWon(player) && myId == player.getID()) {
             client.send(new WinMessage(player.getID()));
         }
+
+        checkForDeath();
     }
 
     @Override
@@ -298,7 +300,8 @@ public class GameManager implements Disposable, MessageHandler {
         Enemy enemy = findEnemyByID(m.getEnemyID());
         TileInfo target = board.fetchTile(m.getTileID());
         moveEnemy(enemy, target.pos());
-        generateRandomMovement();
+
+        checkForDeath();
     }
 
     @Override
@@ -397,7 +400,7 @@ public class GameManager implements Disposable, MessageHandler {
                     do{
                         newPos = board.getRandomValidPos();
                     }while(board.enemyWithinOneTile(newPos));
-                    server.onPlayerRespawned(0, new PlayerRespawnedMessage(player.getID(), board.fetchTile(newPos).getID()));
+                    client.send(new PlayerRespawnedMessage(player.getID(), board.fetchTile(newPos).getID()));
                     return;
                 }
             }
@@ -407,11 +410,10 @@ public class GameManager implements Disposable, MessageHandler {
 
     private void moveEnemies(){
         if(server != null){
-            checkForDeath();
             for(Enemy enemy : enemies){
                 System.out.println("Moving Enemy: " + enemy.getID());
                 enemy.move(board);
-                server.onEnemyMoved(0, new EnemyMovedMessage(enemy.getID(), board.fetchTile(board.getEnemyPosition(enemy)).getID()));
+                client.send(new EnemyMovedMessage(enemy.getID(), board.fetchTile(board.getEnemyPosition(enemy)).getID()));
             }
             checkForDeath();
         }

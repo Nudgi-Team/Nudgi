@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Random;
 
 
-public class Enemy extends Entity<Image> implements Disposable {
+public class Enemy extends Entity<Image> {
     private static Vector2 imageOffset = Vector2.Zero.cpy();
     private final int enemyID;
 
@@ -74,10 +74,5 @@ public class Enemy extends Entity<Image> implements Disposable {
 
         Vector2 newPos = tiles.get(random.nextInt(tiles.size()));
         board.moveEnemy(this, newPos);
-    }
-
-    @Override
-    public void dispose() {
-
     }
 }

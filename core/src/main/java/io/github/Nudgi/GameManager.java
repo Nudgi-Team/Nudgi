@@ -58,6 +58,8 @@ public class GameManager implements Disposable, MessageHandler {
     private boolean devMode = false;
     private Consumer<Message> dispatcher;
 
+    private volatile boolean enemiesPending;   // set by the server at round end, consumed after the last player's move is applied
+
     private final Enemy[] enemies = new Enemy[4];
     private final UIManager ui;
 
@@ -225,7 +227,12 @@ public class GameManager implements Disposable, MessageHandler {
         started = true;
         try {
             Vector2 size = board.getGridSize();
-            server = new GameServer(GameServer.DEFAULT_PORT, PlayerManager.MAX_PLAYERS, new BoardMessage(board.getAllPaths(), generateTreasures()), () -> Gdx.app.postRunnable(this::moveEnemies), (int) (size.x * size.y));
+            server = new GameServer(
+                    GameServer.DEFAULT_PORT,
+                    PlayerManager.MAX_PLAYERS,
+                    new BoardMessage(board.getAllPaths(), generateTreasures()),
+                    () -> enemiesPending = true,
+                    (int) (size.x * size.y));
             server.start();
             hostInfo = " - hosting on " + GameServer.getLanAddresses();
             System.out.println("Hosting. Others join with one of: " + GameServer.getLanAddresses());
@@ -283,6 +290,7 @@ public class GameManager implements Disposable, MessageHandler {
 
     @Override
     public void onPlayerMoved(int from, PlayerMovedMessage m) {
+        System.out.println("SERVER RECEIVED PLAYER MOVE");
         Player player = PlayerManager.fetchPlayer(m.getPlayerID());
         TileInfo target = board.fetchTile(m.getTileID());
         movePlayer(player, target.pos());
@@ -293,6 +301,11 @@ public class GameManager implements Disposable, MessageHandler {
         }
 
         checkForDeath();
+
+        if (server != null && enemiesPending) {
+            enemiesPending = false;
+            moveEnemies();
+        }
     }
 
     @Override
@@ -392,14 +405,25 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void checkForDeath(){
+
         if(server == null) return;
         for(Enemy enemy : enemies){
             for(Player player : PlayerManager.getPlayers()){
+                System.out.println(
+                        "Player " + player.getID() +
+                                " at " + board.getPlayerPosition(player) +
+                                " Enemy " + enemy.getID() +
+                                " at " + board.getEnemyPosition(enemy)
+                );
                 if (board.getPlayerPosition(player).equals(board.getEnemyPosition(enemy))){
+
+                    System.out.println("COLLISION!");
                     Vector2 newPos;
                     do{
                         newPos = board.getRandomValidPos();
                     }while(board.enemyWithinOneTile(newPos));
+                    System.out.println("RESPAWNING PLAYER");
+
                     client.send(new PlayerRespawnedMessage(player.getID(), board.fetchTile(newPos).getID()));
                     return;
                 }
@@ -410,6 +434,7 @@ public class GameManager implements Disposable, MessageHandler {
 
     private void moveEnemies(){
         if(server != null){
+            System.out.println("MOVING ENEMIES");
             for(Enemy enemy : enemies){
                 System.out.println("Moving Enemy: " + enemy.getID());
                 enemy.move(board);

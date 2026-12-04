@@ -206,15 +206,6 @@ public class Tile extends Entity<Stack> {
         tileImage.setOrigin(width/2, height/2);
     }
 
-    /**
-     * Moves both this tile and all other entities on it.
-     * @param to
-     */
-    @Override
-    public void setPosition(Vector2 to) {
-        super.setPosition(to);
-    }
-
     public void addTreasure(int treasure) {
         this.treasure = treasure;
         tileGraphics.addActor(TreasureManager.TREASURES[treasure]);

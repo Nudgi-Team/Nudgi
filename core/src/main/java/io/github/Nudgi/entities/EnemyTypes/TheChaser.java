@@ -35,10 +35,6 @@ public class TheChaser extends Enemy{
         Vector2 current = board.getEnemyPosition(this);
 
 
-        // Already standing on a player: stay put
-        if (board.fetchTile(current).hasPlayer()) return;
-
-
         Optional<Vector2> step = board.nextStepToward(current, Tile::hasPlayer);
         if (step.isPresent()) {
             board.moveEnemy(this, step.get());
@@ -51,8 +47,6 @@ public class TheChaser extends Enemy{
         if (options.isEmpty()) return;
         board.moveEnemy(this, options.get(new Random().nextInt(options.size())));
     }
-
-
 }
 
 

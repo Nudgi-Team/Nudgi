@@ -301,18 +301,6 @@ public final class Board {
     public boolean isCorner(TileInfo t) {
         return isCorner(t.tile());
     }
-    
-    /**
-     * Tests whether a tile is empty, i.e. it has no open paths.
-     * @param t the tile to test.
-     * @return true if the tile {@code t} is empty.
-     * @deprecated Made redundant by the removal of empty tiles. No replacement exists
-     * for this method.
-     */
-    @Deprecated(forRemoval = true)
-    public boolean empty(TileInfo t) {
-        return false;
-    }
 
     public boolean hasPower(TileInfo t) {
         return t.tile().getPowerup().isPresent();

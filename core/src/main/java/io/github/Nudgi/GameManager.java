@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
+import java.util.HashSet;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -17,7 +18,9 @@ import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Disposable;
 
+import io.github.Nudgi.entities.Enemy;
 import io.github.Nudgi.entities.Player;
+import io.github.Nudgi.entities.EnemyTypes.TheChaser;
 import io.github.Nudgi.entities.PlayerManager;
 import io.github.Nudgi.entities.ShiftID;
 import io.github.Nudgi.entities.Tile;
@@ -32,8 +35,10 @@ import io.github.Nudgi.ui.game.BoardUI;
 import io.github.Nudgi.ui.game.FullScreenPopUpUI;
 import io.github.Nudgi.ui.lobby.LobbyUI;
 import io.github.Nudgi.network.protocol.*;
+import io.github.Nudgi.network.protocol.EnemyMovedMessage;
 import io.github.Nudgi.network.protocol.Message.MessageDeserializationException;
 import io.github.Nudgi.network.protocol.TreasureMessage.Delta;
+
 
 public class GameManager implements Disposable, MessageHandler {
     private final Board board;
@@ -54,9 +59,13 @@ public class GameManager implements Disposable, MessageHandler {
     private final Label turnStepLabel = UIService.createLabel(null);
     private boolean devMode = false;
     private Consumer<Message> dispatcher;
-    private UIManager ui;
-    
-    
+
+    private final Set<Integer> respawning = new HashSet<>();   // player IDs with a respawn message in flight (render thread only)
+    private volatile boolean enemiesPending;   // set by the server at round end, consumed after the last player's move is applied
+
+    private final Enemy[] enemies = new Enemy[4];
+    private final UIManager ui;
+
     public GameManager(Board board) {
         this(board, r -> Gdx.app.postRunnable(r));
     }
@@ -65,7 +74,7 @@ public class GameManager implements Disposable, MessageHandler {
         this.mainThread = mainThread;
         this.board = board;
         this.ui = new UIManager(board);
-        
+
         StageManager.setStageMode(Mode.LOBBY);
         LobbyUI lobby = ui.getLobbyUI();
         lobby.onDevModeClick(this::beginDevMode);
@@ -124,6 +133,15 @@ public class GameManager implements Disposable, MessageHandler {
         boardUI.onarrowClicked(this::handleArrowClick);
 
         uiInit();
+
+        enemies[0] = new Enemy(3,3, board.getTileSize(), board.getTileSize(), 0, "Enemy.png");
+        board.initializeEnemy(enemies[0], new Vector2(3,3));
+        enemies[1] = new Enemy(5,5, board.getTileSize(), board.getTileSize(), 1, "Enemy.png");
+        board.initializeEnemy(enemies[1], new Vector2(5,5));
+        enemies[2] = new TheChaser(3,5, board.getTileSize(), board.getTileSize(), 2);
+        board.initializeEnemy(enemies[2], new Vector2(3,5));
+        enemies[3] = new TheChaser(5,3, board.getTileSize(), board.getTileSize(), 3);
+        board.initializeEnemy(enemies[3], new Vector2(5,3));
     }
 
     private void startTyping() {
@@ -160,7 +178,7 @@ public class GameManager implements Disposable, MessageHandler {
             String ip = ipBuffer.toString().trim();
             join(ip.isEmpty() ? "localhost" : ip);
         } else if (c == '\b') {
-            if (ipBuffer.length() > 0) ipBuffer.setLength(ipBuffer.length() - 1);
+            if (!ipBuffer.isEmpty()) ipBuffer.setLength(ipBuffer.length() - 1);
             showTyping();
         } else {
             appendFiltered(String.valueOf(c));
@@ -212,7 +230,12 @@ public class GameManager implements Disposable, MessageHandler {
         started = true;
         try {
             Vector2 size = board.getGridSize();
-            server = new GameServer(GameServer.DEFAULT_PORT, PlayerManager.MAX_PLAYERS, new BoardMessage(board.getAllPaths(), generateTreasures()), (int) (size.x * size.y));
+            server = new GameServer(
+                    GameServer.DEFAULT_PORT,
+                    PlayerManager.MAX_PLAYERS,
+                    new BoardMessage(board.getAllPaths(), generateTreasures()),
+                    () -> enemiesPending = true,
+                    (int) (size.x * size.y));
             server.start();
             hostInfo = " - hosting on " + GameServer.getLanAddresses();
             System.out.println("Hosting. Others join with one of: " + GameServer.getLanAddresses());
@@ -250,7 +273,7 @@ public class GameManager implements Disposable, MessageHandler {
         return networked() && turnId == myId;
     }
 
-    @Override 
+    @Override
     public void onWelcome(int from, WelcomeMessage m) {
         myId = m.getNewID();
         status = "You are player " + getPlayerDisplayID(myId) + hostInfo;
@@ -260,7 +283,7 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
 
-    @Override 
+    @Override
     public void onBoard(int from, BoardMessage m) {
         int[] paths = m.getPaths();
         TreasureTileInfo[] treasures = m.getTreasureInfo();
@@ -268,38 +291,64 @@ public class GameManager implements Disposable, MessageHandler {
         board.placeTreasures(treasures);
     }
 
-    @Override 
+    @Override
     public void onPlayerMoved(int from, PlayerMovedMessage m) {
+        System.out.println("SERVER RECEIVED PLAYER MOVE");
         Player player = PlayerManager.fetchPlayer(m.getPlayerID());
         TileInfo target = board.fetchTile(m.getTileID());
-        applyMove(player, target.pos());
+        movePlayer(player, target.pos());
         clearHighlights();
         generateRandomMovement();
         if (playerWon(player) && myId == player.getID()) {
             client.send(new WinMessage(player.getID()));
         }
+
+        checkForDeath();
+
+        if (server != null && enemiesPending) {
+            enemiesPending = false;
+            moveEnemies();
+        }
     }
 
-    @Override 
+    @Override
+    public void onEnemyMoved(int from, EnemyMovedMessage m){
+        Enemy enemy = findEnemyByID(m.getEnemyID());
+        TileInfo target = board.fetchTile(m.getTileID());
+        moveEnemy(enemy, target.pos());
+
+        checkForDeath();
+    }
+
+    @Override
+    public void onPlayerRespawned(int from, PlayerRespawnedMessage m)
+    {
+        Player player = PlayerManager.fetchPlayer(m.getPlayerID());
+        TileInfo target = board.fetchTile(m.getTileID());
+        movePlayer(player, target.pos());
+        respawning.remove(m.getPlayerID());
+    }
+
+    @Override
     public void onTurn(int from, TurnMessage m) {
         turnId = m.getTurnPlayerID();
         clearHighlights();
     }
 
-    @Override 
+    @Override
     public void onFull(int from) {
         rejected = true;
         started = false;
         status = "Game room is full";
     }
 
-    @Override  
+    @Override
     public void onWin(int from, WinMessage m) {
         Player player = PlayerManager.fetchPlayer(m.getWinnerID());
         endGame(player + " has won!");
     }
 
-    @Override 
+    @Override
     public void onShift(int from, ShiftMessage m) {
         ShiftID id = m.getShiftID();
         board.shift(id);
@@ -313,19 +362,19 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
 
-    @Override 
+    @Override
     public void onStart(int from) {
         startGame();
     }
 
-    @Override 
+    @Override
     public void onNewPlayer(int from, NewPlayerMessage m) {
         int newPlayerID = m.getNewPlayerID();
         Player newPlayer = PlayerManager.create(newPlayerID == 0, newPlayerID == myId, newPlayerID);
         board.initializePlayer(newPlayer);
     }
 
-    @Override 
+    @Override
     public void onTreasure(int from, TreasureMessage m) {
         int collectorId = m.getCollectorID();
         Player targetPlayer = PlayerManager.fetchPlayer(collectorId);
@@ -335,7 +384,7 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
 
-    @Override 
+    @Override
     public void onTreasureInit(int from, TreasureInitMessage m) {
         int targetPlayer = m.getPlayerID();
         int[] treasures = m.getTreasures();
@@ -357,6 +406,44 @@ public class GameManager implements Disposable, MessageHandler {
 
     public void setDispatcher(Consumer<Message> dispatcher) {
         this.dispatcher = dispatcher;
+    }
+
+    private void checkForDeath(){
+
+        if(server == null) return;
+        for(Player player : PlayerManager.getPlayers()){
+            // A respawn for this player is already on its way, don't send another
+            if (respawning.contains(player.getID())) continue;
+            for(Enemy enemy : enemies){
+
+                if (board.getPlayerPosition(player).equals(board.getEnemyPosition(enemy))){
+
+                    System.out.println("COLLISION! Player " + player.getID() + " hit Enemy " + enemy.getID());
+                    Vector2 newPos;
+                    do{
+                        newPos = board.getRandomValidPos();
+                    }while(board.enemyWithinOneTile(newPos));
+                    System.out.println("RESPAWNING PLAYER");
+
+                    respawning.add(player.getID());
+                    client.send(new PlayerRespawnedMessage(player.getID(), board.fetchTile(newPos).getID()));
+                    break;
+                }
+            }
+        }
+    }
+
+
+    private void moveEnemies(){
+        if(server != null){
+            System.out.println("MOVING ENEMIES");
+            for(Enemy enemy : enemies){
+                System.out.println("Moving Enemy: " + enemy.getID());
+                enemy.move(board);
+                client.send(new EnemyMovedMessage(enemy.getID(), board.fetchTile(board.getEnemyPosition(enemy)).getID()));
+            }
+            checkForDeath();
+        }
     }
 
     private void generateRandomMovement() {
@@ -389,6 +476,15 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
 
+    private Enemy findEnemyByID(int id) {
+        for (Enemy e: enemies) {
+            if (e != null && e.getID() == id) {
+                return e;
+            }
+        }
+        throw new IllegalArgumentException("Failed to find enemy with id " + id);
+    }
+
     private void handleTileClick(int tileID) {
         if ((!myTurn() || step != TurnStep.MOVING) && !devMode) { return; }
 
@@ -396,7 +492,7 @@ public class GameManager implements Disposable, MessageHandler {
         if (!target.tile().isHighlighted()) { return; }
 
         client.send(new PlayerMovedMessage(tileID));
-        
+
         Player player = PlayerManager.getYourself();
         target.tile().getTreasure().ifPresent(value -> {
             System.out.println("Landed on treasure " + (value + 1));
@@ -419,8 +515,12 @@ public class GameManager implements Disposable, MessageHandler {
         exitScreen.show();
     }
 
-    private void applyMove(Player p, Vector2 newPos) {
+    private void movePlayer(Player p, Vector2 newPos) {
         board.movePlayer(p, newPos);
+    }
+    private void moveEnemy(Enemy e, Vector2 newPos) {
+        board.moveEnemy(e, newPos);
+        //System.out.println("MOVED " + e + " to " + newPos);
     }
 
     private boolean playerWon(Player p) {

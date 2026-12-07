@@ -515,18 +515,10 @@ public final class Board {
         Tile currentTile = fetchTile(pos);
         if(currentTile.hasEnemy()) return true;
 
-
         for(Vector2 position : getAdjacentPositions(pos, true)){
             if(fetchTile(position).hasEnemy()) return true;
         }
 
-
         return false;
-    }
-
-    public Optional<Vector2> getRandomValidPos() {
-        return randomTiles(1).stream()
-            .map(TileInfo::pos)
-            .findFirst();
     }
 }

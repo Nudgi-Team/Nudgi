@@ -1,6 +1,8 @@
-package io.github.Nudgi.entities;
+package io.github.Nudgi.entities.enemy;
 
 import com.badlogic.gdx.math.Vector2;
+
+import io.github.Nudgi.entities.board.Board;
 
 public record Enemy (EnemyType type, int id) {
     /**

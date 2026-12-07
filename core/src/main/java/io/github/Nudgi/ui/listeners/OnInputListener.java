@@ -1,4 +1,6 @@
-package io.github.Nudgi.ui;
+package io.github.Nudgi.ui.listeners;
+
+import static io.github.Nudgi.ui.listeners.InputResponder.*;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -6,8 +8,6 @@ import java.util.Map;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
-
-import static io.github.Nudgi.ui.InputResponder.*;
 
 
 /// Stateful InputListener allowing for functional interface semantics.

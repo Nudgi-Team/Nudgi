@@ -1,4 +1,4 @@
-package io.github.Nudgi.entities;
+package io.github.Nudgi.entities.player;
 
 import java.util.Arrays;
 import java.util.List;

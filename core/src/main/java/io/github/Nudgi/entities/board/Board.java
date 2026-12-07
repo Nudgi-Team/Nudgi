@@ -1,4 +1,4 @@
-package io.github.Nudgi.entities;
+package io.github.Nudgi.entities.board;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -6,6 +6,12 @@ import java.util.function.Predicate;
 
 import com.badlogic.gdx.math.Vector2;
 
+import io.github.Nudgi.entities.ShiftID;
+import io.github.Nudgi.entities.board.tileinfo.PowerUpTileInfo;
+import io.github.Nudgi.entities.board.tileinfo.TileInfo;
+import io.github.Nudgi.entities.board.tileinfo.TreasureTileInfo;
+import io.github.Nudgi.entities.enemy.Enemy;
+import io.github.Nudgi.entities.player.Player;
 import io.github.Nudgi.util.Corner;
 import io.github.Nudgi.util.Direction;
 

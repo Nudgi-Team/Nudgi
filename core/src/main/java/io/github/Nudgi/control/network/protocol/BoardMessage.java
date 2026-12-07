@@ -3,7 +3,7 @@ package io.github.Nudgi.control.network.protocol;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
-import io.github.Nudgi.entities.TreasureTileInfo;
+import io.github.Nudgi.entities.board.tileinfo.TreasureTileInfo;
 
 public final class BoardMessage extends Message {
     private final int[] paths;

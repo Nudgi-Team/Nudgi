@@ -1,7 +1,7 @@
 package io.github.Nudgi.control;
 
 import io.github.Nudgi.control.network.protocol.TreasureMessage.Delta;
-import io.github.Nudgi.entities.Player;
+import io.github.Nudgi.entities.player.Player;
 
 public class TreasureController {
     public void handleTreasureEvent(Player p, Delta change) {

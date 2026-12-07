@@ -1,4 +1,4 @@
-package io.github.Nudgi.entities;
+package io.github.Nudgi.entities.player;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 
 import com.badlogic.gdx.utils.Null;
 
+import io.github.Nudgi.entities.PowerUp;
 import io.github.Nudgi.util.Corner;
 
 /**

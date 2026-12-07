@@ -1,4 +1,4 @@
-package io.github.Nudgi.ui;
+package io.github.Nudgi.ui.listeners;
 
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;

@@ -10,8 +10,8 @@ import io.github.Nudgi.control.MessageHandler;
 import io.github.Nudgi.control.NetworkController;
 import io.github.Nudgi.control.network.protocol.*;
 import io.github.Nudgi.control.network.protocol.Message.MessageDeserializationException;
-import io.github.Nudgi.entities.PlayerManager;
 import io.github.Nudgi.entities.TreasureManager;
+import io.github.Nudgi.entities.player.PlayerManager;
 
 public class GameServer implements MessageHandler {
     public static final int DEFAULT_PORT = 5000;

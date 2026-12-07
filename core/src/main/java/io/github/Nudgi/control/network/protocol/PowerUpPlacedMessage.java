@@ -2,7 +2,7 @@ package io.github.Nudgi.control.network.protocol;
 
 
 import io.github.Nudgi.entities.PowerUp;
-import io.github.Nudgi.entities.PowerUpTileInfo;
+import io.github.Nudgi.entities.board.tileinfo.PowerUpTileInfo;
 
 public final class PowerUpPlacedMessage extends Message {
     private final PowerUpTileInfo placement;

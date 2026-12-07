@@ -9,10 +9,10 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Disposable;
 
-import io.github.Nudgi.ui.OnClickListener;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;
+import io.github.Nudgi.ui.listeners.OnClickListener;
 
 public final class FullScreenPopUpUI implements Disposable, Showable {
     private final Texture buttonTexture = new Texture("EmptyTile.png");

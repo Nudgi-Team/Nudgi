@@ -1,6 +1,6 @@
 package io.github.Nudgi.ui.game;
 
-import static io.github.Nudgi.entities.Player.POWER_SLOT_COUNT;
+import static io.github.Nudgi.entities.player.Player.POWER_SLOT_COUNT;
 
 import java.util.function.BiConsumer;
 
@@ -10,13 +10,13 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.utils.Disposable;
 
-import io.github.Nudgi.entities.Player;
-import io.github.Nudgi.entities.PlayerManager;
 import io.github.Nudgi.entities.PowerUp;
-import io.github.Nudgi.entities.Player.PowerUpSlotChange;
-import io.github.Nudgi.ui.OnClickListener;
+import io.github.Nudgi.entities.player.Player;
+import io.github.Nudgi.entities.player.PlayerManager;
+import io.github.Nudgi.entities.player.Player.PowerUpSlotChange;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
+import io.github.Nudgi.ui.listeners.OnClickListener;
 
 public final class PowerUpUI implements Disposable, Showable {
     private final Texture slotTexture = new Texture("FourWayTile.png");

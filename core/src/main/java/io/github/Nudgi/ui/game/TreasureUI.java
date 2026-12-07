@@ -7,8 +7,8 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 
-import io.github.Nudgi.entities.Player;
-import io.github.Nudgi.entities.PlayerManager;
+import io.github.Nudgi.entities.player.Player;
+import io.github.Nudgi.entities.player.PlayerManager;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;

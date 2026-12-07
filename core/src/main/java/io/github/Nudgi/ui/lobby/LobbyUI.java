@@ -10,11 +10,11 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Disposable;
 
-import io.github.Nudgi.entities.PlayerManager;
-import io.github.Nudgi.ui.OnClickListener;
+import io.github.Nudgi.entities.player.PlayerManager;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;
+import io.github.Nudgi.ui.listeners.OnClickListener;
 
 public class LobbyUI implements Disposable, Showable {
     private final Texture lobbyArrowTexture = new Texture("Arrow.png");

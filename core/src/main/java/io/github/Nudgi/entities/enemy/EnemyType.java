@@ -1,10 +1,13 @@
-package io.github.Nudgi.entities;
+package io.github.Nudgi.entities.enemy;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 import com.badlogic.gdx.math.Vector2;
+
+import io.github.Nudgi.entities.board.Board;
+import io.github.Nudgi.entities.board.Tile;
 
 public enum EnemyType {
     BASIC,

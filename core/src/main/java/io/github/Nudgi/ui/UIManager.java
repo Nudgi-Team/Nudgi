@@ -4,8 +4,8 @@ import java.util.List;
 
 import com.badlogic.gdx.math.Vector2;
 
-import io.github.Nudgi.entities.Board;
-import io.github.Nudgi.entities.Tile;
+import io.github.Nudgi.entities.board.Board;
+import io.github.Nudgi.entities.board.Tile;
 import io.github.Nudgi.ui.StageManager.Mode;
 import io.github.Nudgi.ui.game.BoardUI;
 import io.github.Nudgi.ui.game.PowerUpUI;

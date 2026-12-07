@@ -1,6 +1,9 @@
-package io.github.Nudgi.entities;
+package io.github.Nudgi.entities.board;
 
-import io.github.Nudgi.entities.Tile.TransitionInfo.*;
+import io.github.Nudgi.entities.PowerUp;
+import io.github.Nudgi.entities.board.Tile.TransitionInfo.*;
+import io.github.Nudgi.entities.enemy.Enemy;
+import io.github.Nudgi.entities.player.Player;
 import io.github.Nudgi.util.Direction;
 
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package io.github.Nudgi.ui;
+package io.github.Nudgi.ui.listeners;
 
 import java.util.Objects;
 import java.util.function.Consumer;

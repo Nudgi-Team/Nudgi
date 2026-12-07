@@ -10,7 +10,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 
 import io.github.Nudgi.control.GameManager;
 import io.github.Nudgi.control.NetworkController;
-import io.github.Nudgi.entities.Board;
+import io.github.Nudgi.entities.board.Board;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIManager;
 

@@ -26,20 +26,20 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.Scaling;
 
-import io.github.Nudgi.entities.Board;
-import io.github.Nudgi.entities.Enemy;
-import io.github.Nudgi.entities.Player;
 import io.github.Nudgi.entities.PowerUp;
 import io.github.Nudgi.entities.ShiftID;
-import io.github.Nudgi.entities.Tile;
-import io.github.Nudgi.entities.TileInfo;
 import io.github.Nudgi.entities.TreasureManager;
-import io.github.Nudgi.entities.Tile.TransitionInfo.*;
-import io.github.Nudgi.entities.Tile.TransitionInfo;
+import io.github.Nudgi.entities.board.Board;
+import io.github.Nudgi.entities.board.Tile;
+import io.github.Nudgi.entities.board.Tile.TransitionInfo;
+import io.github.Nudgi.entities.board.Tile.TransitionInfo.*;
+import io.github.Nudgi.entities.board.tileinfo.TileInfo;
+import io.github.Nudgi.entities.enemy.Enemy;
+import io.github.Nudgi.entities.player.Player;
 import io.github.Nudgi.ui.ComposedActions;
-import io.github.Nudgi.ui.OnClickListener;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.UIService;
+import io.github.Nudgi.ui.listeners.OnClickListener;
 import io.github.Nudgi.util.Direction;
 
 public final class BoardUI implements Disposable, Showable {

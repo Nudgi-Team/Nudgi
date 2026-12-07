@@ -1,6 +1,7 @@
 package io.github.Nudgi.ui.game;
 
 import static io.github.Nudgi.ui.StageManager.STAGE;
+import static java.util.function.Predicate.not;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -11,16 +12,15 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Action;
-import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
+import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
@@ -50,6 +50,11 @@ public final class BoardUI implements Disposable, Showable {
     private final Texture powerTexture = new Texture("Arrow.png");
     private final Map<TileSprite, Texture> tileTextures = TileSprite.load();
     private final Map<EnemyType, Texture> enemyTextures = new HashMap<>();
+    {
+        for (var type: EnemyType.values()) {
+            enemyTextures.put(type, new Texture(type.getTexturePath()));
+        }
+    }
 
     private final Board boardState;
     private final float tileSize;
@@ -60,9 +65,7 @@ public final class BoardUI implements Disposable, Showable {
     private final List<Label> treasureUIElements;
 
     public BoardUI(Board board, float boardSize, Vector2 basePosition) {
-        for (var type: EnemyType.values()) {
-            enemyTextures.put(type, new Texture(type.getTexturePath()));
-        }
+
 
         boardState = board;
         // Keep all tiles square while still fitting on the screen
@@ -176,8 +179,13 @@ public final class BoardUI implements Disposable, Showable {
         final Entity<Image> playerImage = new Entity<>();
         final Entity<Image> powerUpImage = new Entity<>();
         final Entity<Label> treasureImage = new Entity<>();
-        final Entity<Image> enemyImage = new Entity<>();
-
+        final Map<EnemyType, Entity<Image>> enemyImages = new HashMap<>();
+        {
+            for (var type: EnemyType.values()) {
+                enemyImages.put(type, new Entity<>());
+            }
+        }
+        
         TileUI(TileInfo info) {
             tile = info.tile();
             tileImage = new Image();
@@ -240,9 +248,11 @@ public final class BoardUI implements Disposable, Showable {
         }
 
         List<Entity<?>> findPresentEntities() {
-            return Stream.<Entity<?>>of(playerImage, powerUpImage, treasureImage, enemyImage)
-                .filter(Entity::isPresent)
-                .toList();
+            List<Entity<?>> entities = new ArrayList<>();
+            entities.addAll(List.of(playerImage, powerUpImage, treasureImage));
+            entities.addAll(enemyImages.values());
+            entities.removeIf(not(Entity::isPresent));
+            return entities;
         }
 
         void flickerDisplayCheck() {
@@ -274,21 +284,29 @@ public final class BoardUI implements Disposable, Showable {
         }
 
         void spawnEnemy(Enemy enemy) {
-            enemyImage.init(new Image(enemyTextures.get(enemy.type())));
+            Texture t = enemyTextures.get(enemy.type());
+            Entity<Image> entity = enemyImages.get(enemy.type());
+            entity.init(new Image(t));
+        }
+
+        void nullifyEnemy(Enemy enemy) {
+            enemyImages.get(enemy.type()).nullify();
         }
 
         void handleEntityTransition(TransitionInfo info) {
             switch(info) {
+                // added
                 case PlayerTransition(var player, var added)     when added -> spawnPlayer(player);
                 case EnemyTransition(var enemy, var added)       when added -> spawnEnemy(enemy);
                 case PowerUpTransition(var powerUp, var added)   when added -> spawnPowerUp(powerUp);
                 case TreasureTransition(var treasure, var added) when added -> spawnTreasure(treasure);
 
+                // removed
                 case PlayerTransition _  when !tile.hasPlayer() -> playerImage.nullify();
-                case PlayerTransition _   -> {}
-                case EnemyTransition _    -> enemyImage.nullify();
+                case EnemyTransition(var enemy, var _) when !tile.hasEnemyType(enemy.type()) -> nullifyEnemy(enemy);
                 case PowerUpTransition _  -> powerUpImage.nullify();
                 case TreasureTransition _ -> treasureImage.nullify();
+                case EnemyTransition _, PlayerTransition _ -> {}
             }
         }
 
@@ -301,12 +319,12 @@ public final class BoardUI implements Disposable, Showable {
             };
         }
 
-        private class Entity<A extends Actor> {
+        private class Entity<A extends Widget> {
             A actor;
             Action flicker;
 
             void init(A newActor) {
-                if (actor == null) {
+                if (!isPresent()) {
                     actor = newActor;
                     tileGraphics.addActor(newActor);
                 }

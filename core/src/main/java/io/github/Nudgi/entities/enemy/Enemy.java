@@ -8,8 +8,8 @@ import io.github.Nudgi.entities.board.Board;
 
 /**
  * An instance of Enemy represents a distinct enemy on the board.
- * @param type the type of enemy.
- * @param id the ID of the enemy.
+ * @param type The type of this enemy.
+ * @param id the ID of this enemy.
  */
 public record Enemy (EnemyType type, int id) {
     /**

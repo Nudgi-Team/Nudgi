@@ -3,6 +3,7 @@ package io.github.Nudgi.entities.board;
 import io.github.Nudgi.entities.PowerUp;
 import io.github.Nudgi.entities.board.Tile.TransitionInfo.*;
 import io.github.Nudgi.entities.enemy.Enemy;
+import io.github.Nudgi.entities.enemy.EnemyType;
 import io.github.Nudgi.entities.player.Player;
 import io.github.Nudgi.util.Direction;
 
@@ -235,5 +236,9 @@ public class Tile {
 
     public boolean hasEnemy() {
         return enemies.size() > 0;
+    }
+
+    public boolean hasEnemyType(EnemyType type) {
+        return enemies.stream().anyMatch(e -> e.type() == type);
     }
 }

@@ -9,7 +9,7 @@ A tile-based maze game where players race to be the first to collect all their t
 - Current cycle: 3
 - Cycle Intent: (awaiting new intent)
 
-## [Cycle Presentation (link)](https://docs.google.com/presentation/d/16nL5_TWKyJVXPZlLD3vKxUxaGqW_JQ3aLnDtUZslrlQ/edit?slide=id.p#slide=id.p "Cycle Presentation")
+## [Cycle Presentation (link)](https://docs.google.com/presentation/d/1lujlx4o7ZSniJ1sj3I-vtJx5iJyNXmYSMAwZDkNpIMk/edit?slide=id.p#slide=id.p "Cycle Presentation")
 
 ## [General planning (link)](https://docs.google.com/document/d/1OdQo34TRY2Hrxp1SSklVcMOJ-Jqr4Vcy3ZOWPZyE4w0/edit?tab=t.0 "Planning document")
 

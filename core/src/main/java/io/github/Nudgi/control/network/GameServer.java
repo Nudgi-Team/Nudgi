@@ -27,7 +27,7 @@ public class GameServer implements MessageHandler {
     private volatile boolean running;
 
     // Standard server attributes
-    public GameServer(int port, int maxPlayers, BoardMessage boardMessage, int tileCount) {
+    public GameServer(int port, int maxPlayers, BoardMessage boardMessage, Runnable onRoundEnd, int tileCount) {
         this.port = port;
         this.maxPlayers = maxPlayers;
         this.boardMessage = boardMessage;
@@ -36,7 +36,10 @@ public class GameServer implements MessageHandler {
             id -> {
                 broadcast(new TurnMessage(id));
                 broadcast(new StepMessage(TurnStep.SHIFTING));
-            });
+            },
+                onRoundEnd
+            );
+
     }
 
     public void start() throws IOException {
@@ -96,13 +99,22 @@ public class GameServer implements MessageHandler {
         turnManager.endTurn(from);
     }
 
-    @Override 
+    @Override
+    public void onEnemyMoved(int from, EnemyMovedMessage m) {
+        broadcast(m);
+    }
+
+    @Override
+    public void onPlayerRespawned(int from, PlayerRespawnedMessage m) {
+        broadcast(m);
+    }
+    @Override
     public void onWin(int from, WinMessage m) {
         broadcast(m);
         turnManager.setStep(null);
     }
 
-    @Override 
+    @Override
     public void onShift(int from, ShiftMessage m) {
         if (!turnManager.isCurrent(from) || turnManager.getStep() != TurnStep.SHIFTING) { return; }
         broadcast(m);
@@ -110,12 +122,12 @@ public class GameServer implements MessageHandler {
         broadcast(new StepMessage(TurnStep.MOVING));
     }
 
-    @Override 
+    @Override
     public void onTreasure(int from, TreasureMessage m) {
         broadcast(m);
     }
 
-    @Override 
+    @Override
     public void onStart(int from) {
         if (from != 0) { return; }
         broadcast(new StartNotification());
@@ -191,10 +203,10 @@ public class GameServer implements MessageHandler {
                     newPlayerNotify();
 
                     controller = new NetworkController(GameServer.this, id);
-                    controller.synchronize(lock); 
+                    controller.synchronize(lock);
                 }
                 String line;
-                while ((line = in.readLine()) != null) { 
+                while ((line = in.readLine()) != null) {
                     try {
                         controller.fire(Message.deserialize(line));
                     }

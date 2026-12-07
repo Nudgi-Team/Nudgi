@@ -14,6 +14,7 @@ public class Tile {
 
     private final int tileID;
     private final ArrayList<Player> players = new ArrayList<>();
+    private final ArrayList<Enemy> enemies = new ArrayList<>();
     private int paths = 0;
     private int rotation = 0;
     private Integer treasure = null;
@@ -35,16 +36,15 @@ public class Tile {
         setRotation();
     }
 
-    public Tile(int tileID, boolean emptyAllowed){
+    public Tile(int tileID){
         this.tileID = tileID;
-        generatePaths(emptyAllowed);
+        generatePaths();
     }
 
-    private void generatePaths(boolean emptyAllowed){
+    private void generatePaths(){
         // Choose some path amount, more likely to be 2 or 3
-        int[] allowed = {2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 0};
-        int limit = (emptyAllowed) ? allowed.length : allowed.length - 1;
-        int pathAmount = allowed[ThreadLocalRandom.current().nextInt(limit)];
+        int[] allowed = {2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4};
+        int pathAmount = allowed[ThreadLocalRandom.current().nextInt(allowed.length)];
 
         // Flip paths bits to 1 if they are a path
         while(Integer.bitCount(paths) < pathAmount){
@@ -147,6 +147,23 @@ public class Tile {
         }
     }
 
+    public ArrayList<Enemy> getEnemiesOnTile() {
+        return new ArrayList<>(enemies);
+    }
+
+    public boolean containsEnemy(Enemy e) {
+        return enemies.contains(e);
+    }
+
+    // TODO event handling on enemies
+    public void addEnemy(Enemy e) {
+        enemies.add(e);
+    }
+
+    public void removeEnemy(Enemy e) {
+        enemies.remove(e);
+    }
+    
     public void addTreasure(int treasure) {
         this.treasure = treasure;
         transitionControl.accept(new TreasureTransition(treasure, true));
@@ -208,5 +225,9 @@ public class Tile {
         record TreasureTransition(int treasure, boolean added)   implements TransitionInfo {}
         record EnemyTransition(Enemy enemy, boolean added)       implements TransitionInfo {}
         record PowerUpTransition(PowerUp powerUp, boolean added) implements TransitionInfo {}
+    }
+
+    public boolean hasEnemy() {
+        return enemies.size() > 0;
     }
 }

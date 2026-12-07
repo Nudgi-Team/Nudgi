@@ -9,7 +9,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.Nudgi.util.Corner;
 import io.github.Nudgi.util.Direction;
 
-public class Board {
+public final class Board {
     private final Tile[][] tiles;
     private final Vector2 gridSize;
     private final Map<Direction, ShiftID[]> arrows = new EnumMap<>(Direction.class);
@@ -25,7 +25,6 @@ public class Board {
 
     private void generateBoard(){
         int id = 0;
-        int freeTileCount = (int)(gridSize.x * gridSize.y) - 4; // exclude corners
 
         for(int x = 0; x < gridSize.x; x++){
             for(int y = 0; y < gridSize.y; y++){
@@ -35,10 +34,7 @@ public class Board {
                     tiles[x][y] = new Tile(y == 0, y != 0, x == 0, x != 0, id);
                     continue;
                 }
-                tiles[x][y] = new Tile(id, freeTileCount > TreasureManager.TREASURE_COUNT);
-                if (tiles[x][y].empty()) {
-                    freeTileCount--;
-                }
+                tiles[x][y] = new Tile(id);
             }
         }
     }
@@ -158,13 +154,18 @@ public class Board {
             .orElseThrow(() -> new IllegalArgumentException("For input player " + p.getID()));
     }
 
+    public TileInfo getEnemyPosition(Enemy e) {
+        return search(info -> info.tile().containsEnemy(e))
+            .orElseThrow(IllegalArgumentException::new);
+    }
+
+
     /**
      * Moves the player from one tile to another.
      * Do not use this method if the player isn't already on the board (use {@code initializePlayer} instead).
      * This method will also move the Player's Image.
      * @param p the player to be moved
      * @param newLocation where their new location will be
-     * @see Board#initializePlayer(Player, Vector2)
      */
     public void movePlayer(Player p, Vector2 newLocation) {
         Tile startingTile = getPlayerPosition(p).tile();
@@ -175,6 +176,17 @@ public class Board {
         startingTile.removePlayer(p);
         endingTile.addPlayer(p);
     }
+
+    public void moveEnemy(Enemy e, Vector2 newLocation) {
+        Tile startingTile = getEnemyPosition(e).tile();
+        Tile endingTile = fetchTile(newLocation);
+
+        if (startingTile == endingTile) { return; }
+
+        startingTile.removeEnemy(e);
+        endingTile.addEnemy(e);
+    }
+
 
     /**
      * Must be called exactly once for each player upon starting the game.
@@ -187,6 +199,10 @@ public class Board {
         start.addPlayer(p);
     }
 
+    public void initializeEnemy(Enemy e, Vector2 startingLocation) {
+        Tile start = fetchTile(startingLocation);
+        start.addEnemy(e);
+    }
     public boolean playerOnPosition(Player player, Vector2 pos) {
         return getPlayerPosition(player).pos().epsilonEquals(pos);
     }
@@ -242,6 +258,16 @@ public class Board {
             .sub(corner.vector());
     }
 
+    /**
+     * Returns a TileInfo representing the player's starting corner.
+     * @param player the player
+     * @return A TileInfo describing the player's starting corner.
+     */
+    public TileInfo playerStartingCorner(Player player) {
+        Vector2 pos = cornerToGrid(player.getStartingCorner());
+        return new TileInfo(pos, fetchTile(pos));
+    }
+
     public Tile[] getCorners() {
         return Arrays.stream(Corner.values())
             .map(this::cornerToGrid)
@@ -258,25 +284,32 @@ public class Board {
         return false;
     }
 
-    public boolean isCorner(Vector2 v) {
-        return isCorner(fetchTile(v).getID());
-    }
-
     public boolean isCorner(Tile t) {
         return isCorner(t.getID());
+    }
+
+    public boolean isCorner(Vector2 v) {
+        return isCorner(fetchTile(v));
+    }
+
+    public boolean isCorner(TileInfo t) {
+        return isCorner(t.tile());
     }
     
     /**
      * Tests whether a tile is empty, i.e. it has no open paths.
      * @param t the tile to test.
      * @return true if the tile {@code t} is empty.
+     * @deprecated Made redundant by the removal of empty tiles. No replacement exists
+     * for this method.
      */
-    public boolean empty(Tile t) {
-        return t.getPathCount() == 0;
+    @Deprecated(forRemoval = true)
+    public boolean empty(TileInfo t) {
+        return false;
     }
 
-    public boolean hasPower(Tile t) {
-        return t.getPowerup().isPresent();
+    public boolean hasPower(TileInfo t) {
+        return t.tile().getPowerup().isPresent();
     }
 
     /**
@@ -295,7 +328,7 @@ public class Board {
         return arrows;
     }
 
-    private boolean meetsConditions(Tile t, List<Predicate<Tile>> conditions) {
+    private boolean meetsConditions(TileInfo t, List<Predicate<? super TileInfo>> conditions) {
         return conditions.stream().allMatch(c -> c.test(t));
     }
 
@@ -304,24 +337,61 @@ public class Board {
      * of the conditions passed. Fewer tiles than the requested {@code amount} may
      * be returned if not enough tiles are present satisfying the required conditions.
      * @param amount the maximum amount of tiles to return
-     * @param conds the conditions, if any, that selected tiles must pass. Any tile may be present
-     * if no conditions are specified.
-     * @return A list containing up to {@code amount} randomly selected tiles meeting
-     * all specified conditions, if any.
+     * @param conditions the conditions, if any, that selected tiles must pass. 
+     * Any tile may be present if conditions is empty.
+     * @return A list containing up to {@code amount} randomly selected TileInfo records
+     * representing that many tiles, and which meet all specified conditions, if any.
      * @throws IndexOutOfBoundsException if {@code amount < 0}
-     * @throws NullPointerException if {@code conds == null} or any element in {@code conds} is {@code null}
-     */
-    @SafeVarargs 
-    public final List<TileInfo> randomTiles(int amount, Predicate<Tile>... conds) {
+     * @throws NullPointerException if {@code conditions == null} or any element 
+     * in {@code conditions} is {@code null}
+     */ 
+    public List<TileInfo> randomTiles(int amount, List<Predicate<? super TileInfo>> conditions) {
         List<TileInfo> available = getTiles();
-        var conditions = List.of(conds);
 
-        available.removeIf(t -> !meetsConditions(t.tile(), conditions));
+        available.removeIf(t -> !meetsConditions(t, conditions));
         if (amount < available.size()) {
             Collections.shuffle(available);
         }
 
         return available.subList(0, Math.min(amount, available.size()));
+    }
+
+    /**
+     * No-conditions specialization of {@link #randomTiles(int, List)}, selecting a number
+     * of random tiles from any possible tile on the board. This method offers a guarantee
+     * that {@code amount} tiles will be selected, as long as that many tiles are present
+     * on the board.
+     * @param amount the number of tiles to select.
+     * @return A list of length {@code amount} containing randomly selected TileInfo records
+     * representing that many tiles, or less only if {@code amount > tileCount()}.
+     * @throws IndexOutOfBoundsException if {@code amount < 0}
+     */
+    public List<TileInfo> randomTiles(int amount) {
+        return randomTiles(amount, List.of());
+    }
+
+    /**
+     * Single-tile specialization of {@link #randomTiles(int, List)}, selecting
+     * only up to a single tile meeting the specified conditions.
+     * @param conditions the conditions, if any, that the selected tile must pass.
+     * @return An Optional containing a TileInfo
+     * describing a random tile meeting the specified conditions, if any;
+     * otherwise an empty Optional.
+     * @throws NullPointerException if {@code conditions == null} or any 
+     * element in {@code conditions} is {@code null}
+     */
+    public Optional<TileInfo> randomTile(List<Predicate<? super TileInfo>> conditions) {
+        return randomTiles(1, conditions).stream().findFirst();
+    }
+
+    /**
+     * 0-arity specialization of {@link #randomTile(List)}, offering 
+     * a guarantee that if this method returns, a valid TileInfo will be returned.
+     * @return A TileInfo describing a randomly selected tile.
+     * @throws IllegalStateException if the board is invalid.
+     */
+    public TileInfo randomTile() {
+        return randomTile(List.of()).orElseThrow(IllegalStateException::new);
     }
 
 
@@ -398,5 +468,53 @@ public class Board {
             explore.addAll(found);
         }
         return visited;
+    }
+
+    /**
+     * BFS from {@code from} through non-blocked tiles to the nearest tile matching {@code isTarget}.
+     * @return the first step of the shortest path, or empty if already on a target or none is reachable.
+     */
+    public Optional<Vector2> nextStepToward(Vector2 from, Predicate<Tile> isTarget) {
+        if (isTarget.test(fetchTile(from))) return Optional.empty();
+
+        Map<Vector2, Vector2> cameFrom = new HashMap<>();
+        Deque<Vector2> queue = new ArrayDeque<>();
+        cameFrom.put(from, null);
+        queue.add(from);
+
+        while (!queue.isEmpty()) {
+            Vector2 cur = queue.poll();
+            for (Vector2 next : getAdjacentPositions(cur, true)) {
+                if (cameFrom.containsKey(next)) continue;
+                cameFrom.put(next, cur);
+                if (isTarget.test(fetchTile(next))) {
+                    // Walk back to the tile adjacent to the start
+                    Vector2 step = next;
+                    while (!cameFrom.get(step).equals(from)) step = cameFrom.get(step);
+                    return Optional.of(step);
+                }
+                queue.add(next);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public boolean enemyWithinOneTile(Vector2 pos){
+        Tile currentTile = fetchTile(pos);
+        if(currentTile.hasEnemy()) return true;
+
+
+        for(Vector2 position : getAdjacentPositions(pos, true)){
+            if(fetchTile(position).hasEnemy()) return true;
+        }
+
+
+        return false;
+    }
+
+    public Optional<Vector2> getRandomValidPos() {
+        return randomTiles(1).stream()
+            .map(TileInfo::pos)
+            .findFirst();
     }
 }

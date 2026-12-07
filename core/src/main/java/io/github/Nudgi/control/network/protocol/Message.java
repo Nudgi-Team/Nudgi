@@ -66,7 +66,7 @@ import io.github.Nudgi.util.SealedWalker;
  * - Otherwise (if 2 or more constructors are present, or if you have a parameterized constructor):
  * See Option 2 below.
  * <p>
- * <i>It is an error for any concrete subclass to not define a Deserialization Constructor, or 
+ * <i>It is an error for any concrete subclass to not define a Deserialization Constructor, or
  * to define only the constructor in Option 2, and no other constructors.</i>
  * <p>
  * #### Option 1. Deserialization Constructor()
@@ -88,7 +88,7 @@ import io.github.Nudgi.util.SealedWalker;
  * - The constructor must pass a SourceContext value equal to the SourceContext received
  * in the first parameter, in its call to {@code super(SourceContext)}. For messages with
  * only one possible context, that context may be passed directly instead.
- * 
+ *
  * - It must reconstruct the subclass in a manner such that it conforms
  * to the Inverse Invariant, from the application's perspective.
  *
@@ -107,7 +107,8 @@ import io.github.Nudgi.util.SealedWalker;
  * @see Message#deserialize(String)
  */
 public abstract sealed class Message
-permits BoardMessage, PlayerMovedMessage, ShiftMessage,
+permits BoardMessage, EnemyMovedMessage, PlayerMovedMessage, 
+        PlayerRespawnedMessage, ShiftMessage,
         StepMessage, Notification, NewPlayerMessage,
         TurnMessage, WelcomeMessage, WinMessage,
         TreasureMessage, TreasureInitMessage, PowerUpMessage,
@@ -391,7 +392,7 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
      * {@link #contextualSet(Supplier)} methods.
      */
     protected final class Contextual<T> {
-        private final SourceContext context; 
+        private final SourceContext context;
         private T value = null;
 
         /**
@@ -445,7 +446,7 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
         /**
          * Serializes the value within this Contextual, calling
          * the supplied function and returning its result
-         * only if the context is correct. 
+         * only if the context is correct.
          * Otherwise, returns an empty String without calling the supplied function.
          * @param serializer the function to serialize a present value.
          * @return the result of serializer if the context is correct; otherwise an empty String.
@@ -476,7 +477,7 @@ permits BoardMessage, PlayerMovedMessage, ShiftMessage,
 
     /**
      * Thrown when a getter of a contextual value is accessed in the wrong context (e.g.
-     * a field only present with a context of {@link SourceContext#CLIENT} 
+     * a field only present with a context of {@link SourceContext#CLIENT}
      * being accessed in a Message with a context of {@link SourceContext#SERVER}).
      */
     public static class ContextMismatchException extends RuntimeException {

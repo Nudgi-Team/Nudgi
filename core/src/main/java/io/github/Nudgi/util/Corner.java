@@ -27,13 +27,6 @@ public enum Corner {
         return v.cpy();
     }
 
-    // public static Corner fromVector(Vector2 target) {
-    //     return Arrays.stream(values())
-    //         .filter(corner -> corner.vector().epsilonEquals(target))
-    //         .findAny()
-    //         .orElseThrow(IllegalArgumentException::new);
-    // }
-
     /**
      * Returns a Vector2 determined via mapping each dimension of the 
      * Vector2 representation of this corner, {@code vector}, to the corresponding

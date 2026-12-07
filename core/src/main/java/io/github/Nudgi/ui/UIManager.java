@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Vector2;
 
 import io.github.Nudgi.entities.board.Board;
 import io.github.Nudgi.entities.board.Tile;
+import io.github.Nudgi.entities.player.PlayerManager;
 import io.github.Nudgi.ui.StageManager.Mode;
 import io.github.Nudgi.ui.game.BoardUI;
 import io.github.Nudgi.ui.game.PowerUpUI;
@@ -14,18 +15,21 @@ import io.github.Nudgi.ui.lobby.LobbyUI;
 
 
 public class UIManager {
-    private LobbyUI lobby;
-    private TreasureUI treasureUi; 
-    private BoardUI boardUi;
-    private PowerUpUI powerUpUI;
+    private final PlayerManager playerManager;
     private final Board board;
     private final float boardSize;
     private final Vector2 boardPos;
 
-    public UIManager(Board board, float boardSize, Vector2 boardPos) {
+    private LobbyUI lobby;
+    private TreasureUI treasureUi; 
+    private BoardUI boardUi;
+    private PowerUpUI powerUpUI;
+
+    public UIManager(Board board, float boardSize, Vector2 boardPos, PlayerManager playerManager) {
         this.board = board;
         this.boardSize = boardSize;
         this.boardPos = boardPos;
+        this.playerManager = playerManager;
         StageManager.onModeChanged(this::setMode);
     }
 
@@ -59,14 +63,14 @@ public class UIManager {
     }
 
     private void setToLobby() {
-        lobby = new LobbyUI();
+        lobby = new LobbyUI(playerManager);
         lobby.show();
     }
 
     private void setToGame() {
         lobby = null;
-        treasureUi = new TreasureUI();
-        powerUpUI = new PowerUpUI();
+        treasureUi = new TreasureUI(playerManager);
+        powerUpUI = new PowerUpUI(playerManager);
         boardUi = new BoardUI(board, boardSize, boardPos);
         
         treasureUi.show();

@@ -10,8 +10,8 @@ import io.github.Nudgi.entities.board.Board;
 import io.github.Nudgi.entities.board.Tile;
 
 public enum EnemyType {
-    BASIC,
-    THE_CHASER {
+    BASIC ("Enemy.png"),
+    THE_CHASER ("TheChaser.png") {
         // If a player is reachable fromm the current position: Moves one step closer to that player.
         // Otherwise, uses default EnemyType behavior.
         @Override 
@@ -23,7 +23,16 @@ public enum EnemyType {
         }
     };
 
-         
+    private final String texturePath;
+
+    private EnemyType(String texturePath) {
+        this.texturePath = texturePath;
+    }
+
+    public String getTexturePath() {
+        return texturePath;
+    }
+
     /** 
      * Calculates movement for this enemy, returning a Vector2 representing
      * the enemy's next movement. EnemyType constants may override this method

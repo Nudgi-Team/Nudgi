@@ -16,6 +16,15 @@ import io.github.Nudgi.util.Corner;
 import io.github.Nudgi.util.Direction;
 
 public final class Board {
+    private static final List<Vector2> SPAWN_POSITIONS = new ArrayList<>();
+    static {
+        for (Corner corner: Corner.values()) {
+            SPAWN_POSITIONS.add(corner.apply(3, 5));
+        }
+    }
+
+    private Iterator<Vector2> it = SPAWN_POSITIONS.iterator();
+
     private final Tile[][] tiles;
     private final Vector2 gridSize;
     private final Map<Direction, ShiftID[]> arrows = new EnumMap<>(Direction.class);
@@ -205,10 +214,19 @@ public final class Board {
         start.addPlayer(p);
     }
 
-    public void initializeEnemy(Enemy e, Vector2 startingLocation) {
+    private Vector2 nextEnemySpawnPoint() {
+        if (!it.hasNext()) {
+            it = SPAWN_POSITIONS.iterator();
+        }
+        return it.next();
+    }
+
+    public void initializeEnemy(Enemy e) {
+        Vector2 startingLocation = nextEnemySpawnPoint();
         Tile start = fetchTile(startingLocation);
         start.addEnemy(e);
     }
+    
     public boolean playerOnPosition(Player player, Vector2 pos) {
         return getPlayerPosition(player).pos().epsilonEquals(pos);
     }

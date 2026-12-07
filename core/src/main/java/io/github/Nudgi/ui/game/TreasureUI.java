@@ -18,12 +18,14 @@ import io.github.Nudgi.util.Corner;
 public final class TreasureUI implements Showable {
     private final NumberLabel[] treasureCounts;
     private final Label[] originalLabels;
-    public TreasureUI() {
-        treasureCounts = new NumberLabel[PlayerManager.MAX_PLAYERS];
+    private final PlayerManager playerManager;
 
-        originalLabels = new Label[PlayerManager.getPlayers().size()];
+    public TreasureUI(PlayerManager playerManager) {
+        treasureCounts = new NumberLabel[PlayerManager.MAX_PLAYERS];
+        this.playerManager = playerManager;
+        originalLabels = new Label[playerManager.numPlayers()];
         for (int i = 0; i < originalLabels.length; i++) {
-            Player player = PlayerManager.fetchPlayer(i);
+            Player player = playerManager.fetchPlayer(i);
             treasureCounts[i] = new NumberLabel(player);
             player.addTreasureListener(treasureCounts[i]::update);
             originalLabels[i] = treasureCounts[i].baseLabel;
@@ -51,7 +53,7 @@ public final class TreasureUI implements Showable {
         }
 
         String getTopDisplay(Optional<Integer> topValue) {
-            return (topValue.isEmpty() || PlayerManager.getYourself() != player) 
+            return (topValue.isEmpty() || playerManager.getYourself() != player) 
                 ? ""
                 : "Top: " + (topValue.get() + 1);
         }

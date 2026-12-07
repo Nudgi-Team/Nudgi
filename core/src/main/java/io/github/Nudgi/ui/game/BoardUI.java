@@ -35,6 +35,7 @@ import io.github.Nudgi.entities.board.Tile.TransitionInfo;
 import io.github.Nudgi.entities.board.Tile.TransitionInfo.*;
 import io.github.Nudgi.entities.board.tileinfo.TileInfo;
 import io.github.Nudgi.entities.enemy.Enemy;
+import io.github.Nudgi.entities.enemy.EnemyType;
 import io.github.Nudgi.entities.player.Player;
 import io.github.Nudgi.ui.ComposedActions;
 import io.github.Nudgi.ui.Showable;
@@ -48,6 +49,7 @@ public final class BoardUI implements Disposable, Showable {
     private final Texture playerTexture = new Texture("Player.png");
     private final Texture powerTexture = new Texture("Arrow.png");
     private final Map<TileSprite, Texture> tileTextures = TileSprite.load();
+    private final Map<EnemyType, Texture> enemyTextures = new HashMap<>();
 
     private final Board boardState;
     private final float tileSize;
@@ -58,12 +60,15 @@ public final class BoardUI implements Disposable, Showable {
     private final List<Label> treasureUIElements;
 
     public BoardUI(Board board, float boardSize, Vector2 basePosition) {
-        boardState = board;
+        for (var type: EnemyType.values()) {
+            enemyTextures.put(type, new Texture(type.getTexturePath()));
+        }
 
+        boardState = board;
         // Keep all tiles square while still fitting on the screen
         Vector2 gridSize = board.getGridSize();
         tileSize = boardSize / Math.max(gridSize.x, gridSize.y);
-        this.position = calcPosition(boardSize, basePosition, gridSize);
+        position = calcPosition(boardSize, basePosition, gridSize);
         arrowUIElements = builder(board.getArrows(), ArrowUI::new);
         treasureUIElements = builder(List.of(TreasureManager.getTreasureIDs()), BoardUI::generateTreasureLabel);
 
@@ -144,6 +149,7 @@ public final class BoardUI implements Disposable, Showable {
         playerTexture.dispose();
         powerTexture.dispose();
         tileTextures.values().forEach(Texture::dispose);
+        enemyTextures.values().forEach(Texture::dispose);
         tileUIElements.clear();
         arrowUIElements.clear();
         treasureUIElements.clear();
@@ -268,7 +274,7 @@ public final class BoardUI implements Disposable, Showable {
         }
 
         void spawnEnemy(Enemy enemy) {
-            // TODO spawn enemy
+            enemyImage.init(new Image(enemyTextures.get(enemy.type())));
         }
 
         void handleEntityTransition(TransitionInfo info) {
@@ -400,5 +406,4 @@ public final class BoardUI implements Disposable, Showable {
             return textures;
         }
     }
-
 }

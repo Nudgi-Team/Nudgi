@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.Nudgi.control.GameManager;
 import io.github.Nudgi.control.NetworkController;
 import io.github.Nudgi.entities.board.Board;
+import io.github.Nudgi.entities.player.PlayerManager;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIManager;
 
@@ -18,6 +19,7 @@ import io.github.Nudgi.ui.UIManager;
 public class Main extends ApplicationAdapter {
     private Board board;
     private GameManager game;
+    private PlayerManager playerManager;
     private NetworkController controller; 
     private UIManager ui;
 
@@ -28,9 +30,10 @@ public class Main extends ApplicationAdapter {
         float boardSize = Math.min(windowSize.x, windowSize.y) - marginSize*2;
         Vector2 boardPos = new Vector2(windowSize.x/2-boardSize/2,windowSize.y/2-boardSize/2);
 
+        playerManager = new PlayerManager();
         board = new Board(9, 9);
-        ui = new UIManager(board, boardSize, boardPos);
-        game = new GameManager(board, ui);
+        ui = new UIManager(board, boardSize, boardPos, playerManager);
+        game = new GameManager(board, ui, playerManager);
         controller = new NetworkController(game);
         game.setDispatcher(controller::fire);
         Gdx.input.setInputProcessor(STAGE);

@@ -35,6 +35,8 @@ import io.github.Nudgi.entities.board.tileinfo.PowerUpTileInfo;
 import io.github.Nudgi.entities.board.tileinfo.TileInfo;
 import io.github.Nudgi.entities.board.tileinfo.TreasureTileInfo;
 import io.github.Nudgi.entities.enemy.Enemy;
+import io.github.Nudgi.entities.enemy.EnemyManager;
+import io.github.Nudgi.entities.enemy.EnemyType;
 import io.github.Nudgi.entities.player.Player;
 import io.github.Nudgi.entities.player.PlayerManager;
 import io.github.Nudgi.ui.StageManager;
@@ -51,37 +53,41 @@ import io.github.Nudgi.ui.lobby.LobbyUI;
 
 
 public class GameManager implements Disposable, MessageHandler {
+    private static final Consumer<Runnable> mainThread = Gdx.app::postRunnable;   // runs something on the render thread
+    
+    private final StringBuilder ipBuffer = new StringBuilder();
+    private final Label turnPlayerLabel = UIService.createLabel(null);
+    private final Label turnStepLabel = UIService.createLabel(null);
+    private final List<Tile> eligibleMovement = new ArrayList<>();
     private final Board board;
-    private final Consumer<Runnable> mainThread = Gdx.app::postRunnable;   // runs something on the render thread
+    private final PlayerManager playerManager;
+    private final EnemyManager enemyManager = new EnemyManager();
+    private final UIManager ui;
+    private final TreasureController treasureController = new TreasureController();
+    private final Set<Integer> respawning = new HashSet<>();   // player IDs with a respawn message in flight (render thread only)
+
+    private volatile boolean enemiesPending;   // set by the server at round end, consumed after the last player's move is applied
     private volatile GameServer server;
     private volatile GameClient client;
     private volatile boolean started;              // host or join was chosen
     private volatile boolean rejected;             // server said FULL
     private volatile String status = "Press H to host, J to join";
     private volatile String hostInfo = "";
+
     private TurnStep step;
     private String shownStatus;
     private int myId = -1;
     private int turnId = -1;
     private boolean typing;
-    private final StringBuilder ipBuffer = new StringBuilder();
-    private final Label turnPlayerLabel = UIService.createLabel(null);
-    private final Label turnStepLabel = UIService.createLabel(null);
     private boolean devMode = false;
     private Consumer<Message> dispatcher;
-    private final UIManager ui;
-    private TreasureController treasureController = new TreasureController();
     private int movement = 0;
-    private final List<Tile> eligibleMovement = new ArrayList<>();
 
-    private final Set<Integer> respawning = new HashSet<>();   // player IDs with a respawn message in flight (render thread only)
-    private volatile boolean enemiesPending;   // set by the server at round end, consumed after the last player's move is applied
 
-    private final Enemy[] enemies = new Enemy[4];
-
-    public GameManager(Board board, UIManager ui) {
+    public GameManager(Board board, UIManager ui, PlayerManager playerManager) {
         this.board = board;
         this.ui = ui;
+        this.playerManager = playerManager;
 
         StageManager.setStageMode(Mode.LOBBY);
         LobbyUI lobby = ui.getLobbyUI();
@@ -101,7 +107,7 @@ public class GameManager implements Disposable, MessageHandler {
         }
         String s = status;
         if (networked() && turnId >= 0) {
-            s += myTurn() ? "  |  YOUR TURN" : "  |  " + PlayerManager.fetchPlayer(turnId) + "'s turn";
+            s += myTurn() ? "  |  YOUR TURN" : "  |  " + playerManager.fetchPlayer(turnId) + "'s turn";
             turnPlayerLabel.setText(s);
         }
         if (!s.equals(shownStatus)) {
@@ -143,20 +149,15 @@ public class GameManager implements Disposable, MessageHandler {
         boardUI.onArrowClicked(this::handleArrowClick);
         powerUI.onPowerUpClicked(this::handlePowerClick);
 
-        PlayerManager.getPlayers().forEach(board::initializePlayer);
+        playerManager.forEach(board::initializePlayer);
         uiInit();
-    }
 
-    // TODO replace with EnemyManager
-    //     enemies[0] = new Enemy(3,3, board.getTileSize(), board.getTileSize(), 0, "Enemy.png");
-    //     board.initializeEnemy(enemies[0], new Vector2(3,3));
-    //     enemies[1] = new Enemy(5,5, board.getTileSize(), board.getTileSize(), 1, "Enemy.png");
-    //     board.initializeEnemy(enemies[1], new Vector2(5,5));
-    //     enemies[2] = new TheChaser(3,5, board.getTileSize(), board.getTileSize(), 2);
-    //     board.initializeEnemy(enemies[2], new Vector2(3,5));
-    //     enemies[3] = new TheChaser(5,3, board.getTileSize(), board.getTileSize(), 3);
-    //     board.initializeEnemy(enemies[3], new Vector2(5,3));
-    // }
+        for (int i = 0; i < 4; i++) {
+            EnemyType type = (i < 2) ? EnemyType.BASIC : EnemyType.THE_CHASER;
+            Enemy enemy = enemyManager.create(type);
+            board.initializeEnemy(enemy);
+        }
+    }
 
     private void startTyping() {
         typing = true;
@@ -308,9 +309,9 @@ public class GameManager implements Disposable, MessageHandler {
     @Override
     public void onPlayerMoved(int from, PlayerMovedMessage m) {
         System.out.println("SERVER RECEIVED PLAYER MOVE");
-        Player player = PlayerManager.fetchPlayer(m.getPlayerID());
+        Player player = playerManager.fetchPlayer(m.getPlayerID());
         TileInfo target = board.fetchTile(m.getTileID());
-        movePlayer(player, target.pos());
+        board.movePlayer(player, target.pos());
         clearHighlights();
         generateRandomMovement();
         if (playerWon(player) && myId == player.getID()) {
@@ -339,7 +340,7 @@ public class GameManager implements Disposable, MessageHandler {
     public void onEnemyMoved(int from, EnemyMovedMessage m){
         Enemy enemy = findEnemyByID(m.getEnemyID());
         TileInfo target = board.fetchTile(m.getTileID());
-        moveEnemy(enemy, target.pos());
+        board.moveEnemy(enemy, target.pos());
 
         checkForDeath();
     }
@@ -347,9 +348,9 @@ public class GameManager implements Disposable, MessageHandler {
     @Override
     public void onPlayerRespawned(int from, PlayerRespawnedMessage m)
     {
-        Player player = PlayerManager.fetchPlayer(m.getPlayerID());
+        Player player = playerManager.fetchPlayer(m.getPlayerID());
         TileInfo target = board.fetchTile(m.getTileID());
-        movePlayer(player, target.pos());
+        board.movePlayer(player, target.pos());
         respawning.remove(m.getPlayerID());
     }
 
@@ -357,7 +358,7 @@ public class GameManager implements Disposable, MessageHandler {
     public void onTurn(int from, TurnMessage m) {
         turnId = m.getTurnPlayerID();
         
-        if (PlayerManager.getYourself().isHost() && ThreadLocalRandom.current().nextDouble(0, 1) < 0.25) {
+        if (playerManager.getYourself().isHost() && ThreadLocalRandom.current().nextDouble(0, 1) < 0.25) {
             spawnRandomPowers(1);
         }
         clearHighlights();
@@ -372,7 +373,7 @@ public class GameManager implements Disposable, MessageHandler {
 
     @Override
     public void onWin(int from, WinMessage m) {
-        Player player = PlayerManager.fetchPlayer(m.getWinnerID());
+        Player player = playerManager.fetchPlayer(m.getWinnerID());
         endGame(player + " has won!");
     }
 
@@ -393,7 +394,7 @@ public class GameManager implements Disposable, MessageHandler {
     @Override
     public void onStart(int from) {
         startGame();
-        if (PlayerManager.getYourself().isHost()) {
+        if (playerManager.getYourself().isHost()) {
             spawnRandomPowers(3);
         }
     }
@@ -401,12 +402,12 @@ public class GameManager implements Disposable, MessageHandler {
     @Override
     public void onNewPlayer(int from, NewPlayerMessage m) {
         int newPlayerID = m.getNewPlayerID();
-        PlayerManager.create(newPlayerID == 0, newPlayerID == myId, newPlayerID);
+        playerManager.create(newPlayerID == 0, newPlayerID == myId, newPlayerID);
     }
 
     @Override
     public void onTreasure(int from, TreasureMessage m) {
-        Player target = PlayerManager.fetchPlayer(m.getCollectorID());
+        Player target = playerManager.fetchPlayer(m.getCollectorID());
         treasureController.handleTreasureEvent(target, m.getTreasureCountDelta());
     }
 
@@ -414,16 +415,16 @@ public class GameManager implements Disposable, MessageHandler {
     public void onTreasureInit(int from, TreasureInitMessage m) {
         int targetPlayer = m.getPlayerID();
         int[] treasures = m.getTreasures();
-        PlayerManager.fetchPlayer(targetPlayer).assignTreasures(treasures);
+        playerManager.fetchPlayer(targetPlayer).assignTreasures(treasures);
     }
 
     @Override 
     public void onPowerUp(int from, PowerUpMessage m) {
-        Player user = PlayerManager.fetchPlayer(m.getUserId());
+        Player user = playerManager.fetchPlayer(m.getUserId());
         PowerUp power = m.getPowerUp();
         switch(m.getActionType()) {
             case ACTIVATE -> {
-                if (user == PlayerManager.getYourself()) {
+                if (user == playerManager.getYourself()) {
                     movement += 2;
                     findAvailablePaths();
                 }
@@ -461,7 +462,7 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void findAvailablePaths() {
-        Set<Vector2> visited = board.pathFind(board.getPlayerPosition(PlayerManager.getYourself()).pos(), movement);
+        Set<Vector2> visited = board.pathFind(board.getPlayerPosition(playerManager.getYourself()).pos(), movement);
         List<Tile> tiles = visited.stream()
             .map(board::fetchTile)
             .toList();
@@ -472,10 +473,10 @@ public class GameManager implements Disposable, MessageHandler {
 
     private void checkForDeath(){
         if(server == null) return;
-        for(Player player : PlayerManager.getPlayers()){
+        for(Player player : playerManager){
             // A respawn for this player is already on its way, don't send another
             if (respawning.contains(player.getID())) continue;
-            for(Enemy enemy : enemies){
+            for(Enemy enemy : enemyManager){
 
                 if (board.getPlayerPosition(player).equals(board.getEnemyPosition(enemy))){
                     System.out.println("COLLISION! Player " + player.getID() + " hit Enemy " + enemy.id());
@@ -496,7 +497,7 @@ public class GameManager implements Disposable, MessageHandler {
     private void moveEnemies(){
         if(server != null){
             System.out.println("MOVING ENEMIES");
-            for(Enemy enemy : enemies){
+            for(Enemy enemy : enemyManager){
                 System.out.println("Moving Enemy: " + enemy.id());
                 Vector2 target = enemy.move(board);
                 client.send(new EnemyMovedMessage(enemy.id(), board.fetchTile(target).getID()));
@@ -533,7 +534,7 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
     private Enemy findEnemyByID(int id) {
-        for (Enemy e: enemies) {
+        for (Enemy e: enemyManager) {
             if (e != null && e.id() == id) {
                 return e;
             }
@@ -548,7 +549,7 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void handlePowerClick(int slot, PowerUp powerUp) {
-        Player you = PlayerManager.getYourself();
+        Player you = playerManager.getYourself();
         if (turnId != you.getID() || step != TurnStep.MOVING) { return; }
 
         you.usePowerUp(slot);
@@ -563,7 +564,7 @@ public class GameManager implements Disposable, MessageHandler {
         Tile target = board.fetchTile(targetID).tile();
         if (!canMoveOnto(target)) { return; }
 
-        Player player = PlayerManager.getYourself();
+        Player player = playerManager.getYourself();
         client.send(new PlayerMovedMessage(target.getID()));
         target.getTreasure().ifPresent(treasure -> landedOnTreasure(player, treasure));
         target.getPowerup().ifPresent(powerUp -> landedOnPowerUp(player, powerUp));
@@ -588,13 +589,6 @@ public class GameManager implements Disposable, MessageHandler {
         exitScreen.show();
     }
 
-    private void movePlayer(Player p, Vector2 newPos) {
-        board.movePlayer(p, newPos);
-    }
-    private void moveEnemy(Enemy e, Vector2 newPos) {
-        board.moveEnemy(e, newPos);
-        //System.out.println("MOVED " + e + " to " + newPos);
-    }
 
     private boolean playerWon(Player p) {
         return p.getTreasureCount() == 0 && board.playerOnPosition(p, getPlayerStartPos(p));

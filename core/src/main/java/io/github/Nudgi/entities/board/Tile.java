@@ -22,6 +22,7 @@ public class Tile {
     private int rotation = 0;
     private Integer treasure = null;
     private PowerUp powerUp = null;
+
     private Consumer<TransitionInfo> transitionControl = _ -> {};
     private Runnable pathsListener = () -> {};
     private Runnable rotationListener = () -> {};
@@ -158,13 +159,15 @@ public class Tile {
         return enemies.contains(e);
     }
 
-    // TODO event handling on enemies
     public void addEnemy(Enemy e) {
         enemies.add(e);
+        transitionControl.accept(new EnemyTransition(e, true));
     }
 
     public void removeEnemy(Enemy e) {
-        enemies.remove(e);
+        if (enemies.remove(e)) {
+            transitionControl.accept(new EnemyTransition(e, false));
+        }
     }
     
     public void addTreasure(int treasure) {

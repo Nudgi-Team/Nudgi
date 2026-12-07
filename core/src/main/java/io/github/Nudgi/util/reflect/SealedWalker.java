@@ -1,4 +1,4 @@
-package io.github.Nudgi.util;
+package io.github.Nudgi.util.reflect;
 
 import java.util.HashSet;
 import java.util.List;

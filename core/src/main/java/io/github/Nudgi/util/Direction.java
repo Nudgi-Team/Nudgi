@@ -1,7 +1,5 @@
 package io.github.Nudgi.util;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 import com.badlogic.gdx.math.Vector2;
 
 public enum Direction {
@@ -9,7 +7,6 @@ public enum Direction {
     RIGHT (new Vector2(1, 0), 0x2, 270),
     DOWN (new Vector2(0, -1), 0x4, 180),
     LEFT (new Vector2(-1, 0), 0x8, 90);
-
 
     private final Vector2 dirValue;
     private final int mask;
@@ -31,10 +28,6 @@ public enum Direction {
 
     public int degrees() {
         return degrees;
-    }
-
-    public Direction random() {
-        return values()[ThreadLocalRandom.current().nextInt(0, values().length)];
     }
 
     /**

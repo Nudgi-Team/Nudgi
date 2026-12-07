@@ -1,6 +1,7 @@
 package io.github.Nudgi.entities.player;
 
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -15,17 +16,17 @@ import io.github.Nudgi.util.Corner;
  * 0 (inclusive) and {@link PlayerManager#MAX_PLAYERS} (exclusive).
  * @see Player
  */
-public final class PlayerManager {
+public final class PlayerManager implements Iterable<Player> {
     public static final int MAX_PLAYERS = 4;
 
     private static final Corner[] CORNERS = Corner.values();
     private static final IntConsumer DEFAULT_ACTION = _ -> {};
 
     // players may include null spots
-    private static Player[] players = new Player[MAX_PLAYERS];
-    private static IntConsumer onPlayerAdded = DEFAULT_ACTION, onPlayerRemoved = DEFAULT_ACTION;
+    private Player[] players = new Player[MAX_PLAYERS];
+    private IntConsumer onPlayerAdded = DEFAULT_ACTION, onPlayerRemoved = DEFAULT_ACTION;
 
-    private PlayerManager() {}
+    public PlayerManager() {}
 
     /**
      * Creates a new player with the specified ID.
@@ -36,7 +37,7 @@ public final class PlayerManager {
      * @throws IndexOutOfBoundsException if {@code byID < 0 || byID >= MAX_PLAYERS} 
      * @throws DuplicateIDException if a player already exists for the given ID.
      */
-    public static Player create(boolean hosting, boolean isYou, int playerID) {
+    public Player create(boolean hosting, boolean isYou, int playerID) {
         if (players[playerID] != null) { throw new DuplicateIDException(playerID); }
         players[playerID] = new Player(playerID, CORNERS[playerID], hosting, isYou);
         onPlayerAdded.accept(playerID);
@@ -48,7 +49,7 @@ public final class PlayerManager {
      * @param playerID the ID to remove, between [0, {@link #MAX_PLAYERS}).
      * @throws IndexOutOfBoundsException if {@code byID < 0 || byID >= MAX_PLAYERS} 
      */
-    public static void remove(int playerID) {
+    public void remove(int playerID) {
         if (players[playerID] != null) { 
             onPlayerRemoved.accept(playerID);
         }
@@ -56,37 +57,26 @@ public final class PlayerManager {
     }
 
 
-    private static Stream<Player> existingPlayerStream() {
+    private Stream<Player> existingPlayerStream() {
         return Arrays.stream(players).filter(Objects::nonNull);
     }
 
-    /**
-     * Returns all player IDs currently existing within the game.
-     * @return an array consisting of each valid ID within the game.
-     * @apiNote This is the ID version of {@link #getPlayers()}.
-     */
-    public static int[] getPlayerIDs() {
-        return existingPlayerStream()
-            .mapToInt(Player::getID)
-            .toArray();
-    }
-
-    public static void onPlayerAdded(IntConsumer listener, boolean chain) {
+    public void onPlayerAdded(IntConsumer listener, boolean chain) {
         Objects.requireNonNull(listener);
         onPlayerAdded = (chain) ? onPlayerAdded.andThen(listener) : listener;
     }
 
-    public static void onPlayerRemoved(IntConsumer listener, boolean chain) {
+    public void onPlayerRemoved(IntConsumer listener, boolean chain) {
         Objects.requireNonNull(listener);
         onPlayerRemoved = (chain) ? onPlayerRemoved.andThen(listener) : listener;
     }
 
 
-    public static void resetOnPlayerAdded() {
+    public void resetOnPlayerAdded() {
         onPlayerAdded = DEFAULT_ACTION;
     }
 
-    public static void resetOnPlayerRemoved() {
+    public void resetOnPlayerRemoved() {
         onPlayerRemoved = DEFAULT_ACTION;
     }
 
@@ -97,7 +87,7 @@ public final class PlayerManager {
      * @throws IndexOutOfBoundsException if {@code byID < 0 || byID >= MAX_PLAYERS} 
      * @throws NoSuchElementException if a player cannot be found with the given ID.
      */
-    public static Player fetchPlayer(int byID) {
+    public Player fetchPlayer(int byID) {
         if (players[byID] == null) {
             throw new NoSuchElementException("For input player id " + byID);
         }
@@ -109,7 +99,7 @@ public final class PlayerManager {
      * @return The "you" Player object.
      * @throws IllegalStateException if no Player object is present as "you".
      */
-    public static Player getYourself() {
+    public Player getYourself() {
         return existingPlayerStream()
             .filter(Player::isYou)
             .findFirst()
@@ -121,7 +111,7 @@ public final class PlayerManager {
      * @return The "host" Player object.
      * @throws IllegalStateException if no "host" Player object is present.
      */
-    public static Player getHost() {
+    public Player getHost() {
         return existingPlayerStream()
             .filter(Player::isHost)
             .findFirst()
@@ -131,21 +121,28 @@ public final class PlayerManager {
     /**
      * Returns all players currently in the game.
      * @return an unmodifiable List containing all players in game.
-     * @see #getPlayerIDs()
      */
-    public static List<Player> getPlayers() {
+    public List<Player> getPlayers() {
         return existingPlayerStream().toList();
+    }
+
+    public int numPlayers() {
+        return (int)existingPlayerStream().count();
     }
 
     /**
      * Removes all Players from the game.
      */
-    public static void clear() {
+    public void clear() {
         players = new Player[MAX_PLAYERS];
     }
 
+    @Override 
+    public Iterator<Player> iterator() {
+        return getPlayers().iterator();
+    }
 
-    public static class DuplicateIDException extends RuntimeException {
+    public class DuplicateIDException extends RuntimeException {
         public DuplicateIDException(int id) {
             super("Duplicate ID of " + id);
         }

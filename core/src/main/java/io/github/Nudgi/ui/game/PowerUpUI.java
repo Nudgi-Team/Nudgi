@@ -27,9 +27,10 @@ public final class PowerUpUI implements Disposable, Showable {
     private final OnClickListener[] powerUpListeners = new OnClickListener[POWER_SLOT_COUNT];
     private final Image[] powerUpImages = new Image[POWER_SLOT_COUNT];
     
-    private final Player you = PlayerManager.getYourself();
+    private final Player you;
 
-    public PowerUpUI() {
+    public PowerUpUI(PlayerManager playerManager) {
+        you = playerManager.getYourself();
         Vector2 worldSize = StageManager.getWorldSize();
         for (int i = 0; i < powerUpSlots.length; i++) {
             powerUpListeners[i] = new OnClickListener();

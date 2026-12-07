@@ -147,7 +147,7 @@ public class GameManager implements Disposable, MessageHandler {
         uiInit();
     }
 
-    // TODO replace with modernization
+    // TODO replace with EnemyManager
     //     enemies[0] = new Enemy(3,3, board.getTileSize(), board.getTileSize(), 0, "Enemy.png");
     //     board.initializeEnemy(enemies[0], new Vector2(3,3));
     //     enemies[1] = new Enemy(5,5, board.getTileSize(), board.getTileSize(), 1, "Enemy.png");

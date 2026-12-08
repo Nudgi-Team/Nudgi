@@ -38,8 +38,8 @@ public enum EnemyType {
      * the enemy's next movement. EnemyType constants may override this method
      * to provide an alternative algorithm.
      * @param board the current board state.
-     * @param currentPosition the starting position of the Enemy.
-     * @return A Vector2 representing the enemy's intended movement. May be equal to its current tile.
+     * @param currentPosition the current position of the Enemy.
+     * @return A Vector2 representing the enemy's intended movement. May be equal to its current position.
      * @implSpec The default implementation returns a random tile orthogonally
      * adjacent to {@code currentPosition} not blocked by a wall, if possible.
      * Otherwise, it returns {@code currentPosition}.

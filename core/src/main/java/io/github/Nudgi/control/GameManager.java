@@ -487,6 +487,7 @@ public class GameManager implements Disposable, MessageHandler {
 
                     respawning.add(player.getID());
                     client.send(new PlayerRespawnedMessage(player.getID(), target.tile().getID()));
+                    client.send(new TreasureMessage(player.getID(), Delta.LOSE));
                     break;
                 }
             }

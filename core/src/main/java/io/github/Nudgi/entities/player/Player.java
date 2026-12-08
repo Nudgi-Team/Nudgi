@@ -91,7 +91,7 @@ public class Player {
 
 
     private <T> void moveTop(Deque<T> from, Deque<T> to) {
-        to.add(from.pop());
+        to.addFirst(from.pop());
         treasuresChangedListeners.forEach(Runnable::run);
     }
 

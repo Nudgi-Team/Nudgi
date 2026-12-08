@@ -5,7 +5,7 @@ public final class PlayerMovedMessage extends Message {
     private final int toTileID;
 
     /**
-     * Constructs a PlayerMovedMessage {@link Message.SourceContext#SERVER originating from}
+     * Constructs a PlayerMovedMessage {@link SourceContext#SERVER originating from}
      * the server.
      * @param toTileID the tileID the player moved to.
      * @param playerID the playerID that moved.
@@ -17,7 +17,7 @@ public final class PlayerMovedMessage extends Message {
     }
 
     /**
-     * Constructs a PlayerMovedMessage {@link Message.SourceContext#CLIENT originating from}
+     * Constructs a PlayerMovedMessage {@link SourceContext#CLIENT originating from}
      * the client.
      * @param toTileID the tileID the client is moving to.
      */

@@ -178,7 +178,6 @@ public final class Board {
     /**
      * Moves the player from one tile to another.
      * Do not use this method if the player isn't already on the board (use {@code initializePlayer} instead).
-     * This method will also move the Player's Image.
      * @param p the player to be moved
      * @param newLocation where their new location will be
      */
@@ -356,6 +355,9 @@ public final class Board {
      * @throws IndexOutOfBoundsException if {@code amount < 0}
      * @throws NullPointerException if {@code conditions == null} or any element 
      * in {@code conditions} is {@code null}
+     * @see #randomTiles(int)
+     * @see #randomTile(List)
+     * @see #randomTile()
      */ 
     public List<TileInfo> randomTiles(int amount, List<Predicate<? super TileInfo>> conditions) {
         List<TileInfo> available = getTiles();

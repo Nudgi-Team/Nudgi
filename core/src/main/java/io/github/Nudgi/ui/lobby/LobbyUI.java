@@ -10,11 +10,11 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Disposable;
 
-import io.github.Nudgi.entities.PlayerManager;
-import io.github.Nudgi.ui.OnClickListener;
+import io.github.Nudgi.entities.player.PlayerManager;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;
+import io.github.Nudgi.ui.listeners.OnClickListener;
 
 public class LobbyUI implements Disposable, Showable {
     private final Texture lobbyArrowTexture = new Texture("Arrow.png");
@@ -28,8 +28,11 @@ public class LobbyUI implements Disposable, Showable {
 
     private final OnClickListener devModeClicker = new OnClickListener();
     private final OnClickListener startClicker = new OnClickListener();
+
+    private final PlayerManager playerManager;
     
-    public LobbyUI() {
+    public LobbyUI(PlayerManager playerManager) {
+        this.playerManager = playerManager;
         Vector2 buttonSize = new Vector2(VIEW.getWorldWidth()*0.1f, VIEW.getWorldHeight()*0.1f);
 
         UIService.centerWidget(lobbyLabel, true, true);
@@ -38,8 +41,8 @@ public class LobbyUI implements Disposable, Showable {
         UIService.centerWidget(playerCountLabel, true, false);
         playerCountLabel.setFontScale(1.7f);
         playerCountLabel.setY(VIEW.getWorldHeight()*0.7f);
-        PlayerManager.onPlayerAdded(_ -> update(), false);
-        PlayerManager.onPlayerRemoved(_ -> update(), false);
+        playerManager.onPlayerAdded(_ -> update(), false);
+        playerManager.onPlayerRemoved(_ -> update(), false);
         
         lobbyPointer.setPosition(VIEW.getWorldWidth()*0.1f, VIEW.getWorldHeight()*0.8f);
         lobbyPointer.setSize(VIEW.getWorldWidth()*0.15f, VIEW.getWorldHeight()*0.15f);
@@ -57,8 +60,8 @@ public class LobbyUI implements Disposable, Showable {
     }
 
     private void update() {
-        playerCountLabel.setText(PlayerManager.getPlayers().length + " players");
-        toggleStartButton(PlayerManager.getYourself().isHost() && PlayerManager.getPlayers().length >= 2);
+        playerCountLabel.setText(playerManager.numPlayers() + " players");
+        toggleStartButton(playerManager.getYourself().isHost() && playerManager.numPlayers() >= 2);
     }
 
     private void toggleStartButton(boolean visible) {

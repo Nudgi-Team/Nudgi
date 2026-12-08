@@ -9,12 +9,12 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Disposable;
 
-import io.github.Nudgi.ui.OnClickListener;
 import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIService;
+import io.github.Nudgi.ui.listeners.OnClickListener;
 
-public class FullScreenPopUpUI implements Disposable, Showable {
+public final class FullScreenPopUpUI implements Disposable, Showable {
     private final Texture buttonTexture = new Texture("EmptyTile.png");
     private final Label message = UIService.createLabel(null);
     private final TextButton exitButton = UIService.createTextButton(null, buttonTexture, null, null);

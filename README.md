@@ -33,7 +33,6 @@ A tile-based maze game where players race to be the first to collect all their t
 
 ### Active
 
-- [Powerups](https://docs.google.com/document/d/1OhnZyk5g_jWgIjxDEeMKImv6NGtRK4GTMBCFvDJWqMQ/edit?tab=t.0 "Powerups")
 - [Host/Join UI](https://docs.google.com/document/d/1s2kllPNH_EcAKvzTRT19EyOp7k7W8CV777eENB2xZEA/edit?tab=t.0 "Host/Join UI")
 - [Base UI](https://docs.google.com/document/d/1bDgrbJj6tfwLwSompJQ12qWnkeK2Jm4jvPCQNOoQ4E0/edit?tab=t.0 "Base UI")
 - [Animations&Sounds](https://docs.google.com/document/d/1FGEVaCNDKfBXMReq8QU0LQA8Xa6SYYYiUxYdnALowWQ/edit?tab=t.0 "Animations&Sounds")
@@ -43,6 +42,7 @@ A tile-based maze game where players race to be the first to collect all their t
 - [Networking](https://docs.google.com/document/d/1cYPA4q9LnDdrBZfG6j8ssU3RWGEOsGjf7tDeN-X2v-A/edit?tab=t.0 "Networking")
 - [Enemies](https://docs.google.com/document/d/1dX7O7lUW2KOnatMYAExGsDEV2lOmd2zjUcCB1ltucm0/edit?tab=t.0 "Enemies")
 - [Treasure](https://docs.google.com/document/d/18vZ_ndwaJ78zIjhK0ZYcd0S8GAxvvKCrjdHLbsWWsec/edit?tab=t.0 "Treasures")
+- [Powerups](https://docs.google.com/document/d/1OhnZyk5g_jWgIjxDEeMKImv6NGtRK4GTMBCFvDJWqMQ/edit?tab=t.0 "Powerups")
 
 ### Completed
 

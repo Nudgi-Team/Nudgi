@@ -19,14 +19,14 @@ import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.listeners.OnClickListener;
 
 public final class PowerUpUI implements Disposable, Showable {
-    private final Texture slotTexture = new Texture("FourWayTile.png");
-    private final Texture powerTexture = new Texture("Arrow.png");
+    private final Texture slotTexture = new Texture("InventorySlot.png");
+    private final Texture powerTexture = new Texture("Powerup.png");
 
     private final Stack[] powerUpSlots = new Stack[POWER_SLOT_COUNT];
     private final Image[] slotImages = new Image[POWER_SLOT_COUNT];
     private final OnClickListener[] powerUpListeners = new OnClickListener[POWER_SLOT_COUNT];
     private final Image[] powerUpImages = new Image[POWER_SLOT_COUNT];
-    
+
     private final Player you;
 
     public PowerUpUI(PlayerManager playerManager) {
@@ -37,7 +37,8 @@ public final class PowerUpUI implements Disposable, Showable {
             slotImages[i] = new Image(slotTexture);
             powerUpSlots[i] = new Stack();
             powerUpSlots[i].setPosition(0, worldSize.y * (0.4f + i*0.1f));
-            powerUpSlots[i].setSize(worldSize.x * 0.1f, worldSize.y * 0.1f);
+            float slotSize = Math.min(worldSize.x, worldSize.y) * 0.1f;
+            powerUpSlots[i].setSize(slotSize, slotSize);
             powerUpSlots[i].addListener(powerUpListeners[i]);
             powerUpSlots[i].addActor(slotImages[i]);
         }
@@ -66,7 +67,7 @@ public final class PowerUpUI implements Disposable, Showable {
             .ifPresent(power -> listener.accept(slot, power))
         );
     }
-    
+
     /**
      * Automatically filters scenarios where no power up exists
      * in the slot.
@@ -77,12 +78,12 @@ public final class PowerUpUI implements Disposable, Showable {
         }
     }
 
-    @Override 
+    @Override
     public void show() {
         StageManager.addActors(powerUpSlots);
     }
 
-    @Override 
+    @Override
     public void dispose() {
         slotTexture.dispose();
         powerTexture.dispose();

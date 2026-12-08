@@ -42,13 +42,17 @@ import io.github.Nudgi.ui.Showable;
 import io.github.Nudgi.ui.UIService;
 import io.github.Nudgi.ui.listeners.OnClickListener;
 import io.github.Nudgi.util.Direction;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
+
 
 public final class BoardUI implements Disposable, Showable {
     private final Texture highlight = new Texture("highlight.png");
     private final Texture arrowTexture = new Texture("Arrow.png");
     private final Texture playerTexture = new Texture("Player.png");
-    private final Texture powerTexture = new Texture("Arrow.png");
+    private final Texture powerTexture = new Texture("Powerup.png");
     private final Map<TileSprite, Texture> tileTextures = TileSprite.load();
+
     private final Map<EnemyType, Texture> enemyTextures = new HashMap<>();
     {
         for (var type: EnemyType.values()) {
@@ -62,7 +66,8 @@ public final class BoardUI implements Disposable, Showable {
 
     private final Map<Tile, TileUI> tileUIElements = new HashMap<>();
     private final List<ArrowUI> arrowUIElements;
-    private final List<Label> treasureUIElements;
+    private final List<Widget> treasureUIElements;
+    private final List<Texture> treasureTextures = new ArrayList<>();
 
     public BoardUI(Board board, float boardSize, Vector2 basePosition) {
 
@@ -73,7 +78,7 @@ public final class BoardUI implements Disposable, Showable {
         tileSize = boardSize / Math.max(gridSize.x, gridSize.y);
         position = calcPosition(boardSize, basePosition, gridSize);
         arrowUIElements = builder(board.getArrows(), ArrowUI::new);
-        treasureUIElements = builder(List.of(TreasureManager.getTreasureIDs()), BoardUI::generateTreasureLabel);
+        treasureUIElements = builder(List.of(TreasureManager.getTreasureIDs()), this::createTreasureWidget);
 
         List<TileUI> tileUIs = builder(board.getTiles(), TileUI::new);
         tileUIs.forEach(ui -> tileUIElements.put(ui.tile(), ui));
@@ -81,6 +86,19 @@ public final class BoardUI implements Disposable, Showable {
         boardState.onTileMoved(info -> tileUIElements.get(info.tile()).updatePos(info.pos()));
     }
 
+    private Widget createTreasureWidget(int treasureKind) {
+        FileHandle file = Gdx.files.internal("Treasures/treasure" + (treasureKind + 1) + ".png");
+        if (!file.exists()) {
+            return generateTreasureLabel(treasureKind);
+        }
+
+        Texture texture = new Texture(file);
+        treasureTextures.add(texture);
+
+        Image image = new Image(texture);
+        image.setScaling(Scaling.fit); // don't stretch the art
+        return image;
+    }
     private static Label generateTreasureLabel(int treasureKind) {
         Label tLabel = UIService.createLabel("T" + (treasureKind+1));
         tLabel.setFontScale(0.7f);
@@ -139,24 +157,24 @@ public final class BoardUI implements Disposable, Showable {
         tileUIElements.values().forEach(TileUI::unselect);
     }
 
-    @Override 
+    @Override
     public void show() {
         tileUIElements.values().forEach(TileUI::show);
         arrowUIElements.forEach(ArrowUI::show);
     }
 
-    @Override 
+    @Override
     public void dispose() {
         highlight.dispose();
         arrowTexture.dispose();
         playerTexture.dispose();
         powerTexture.dispose();
-        tileTextures.values().forEach(Texture::dispose);
+        treasureTextures.forEach(Texture::dispose);
         enemyTextures.values().forEach(Texture::dispose);
         tileUIElements.clear();
         arrowUIElements.clear();
         treasureUIElements.clear();
-    }    
+    }
 
     /**
      * Converts a position on the board grid to a world position for rendering.
@@ -178,21 +196,20 @@ public final class BoardUI implements Disposable, Showable {
 
         final Entity<Image> playerImage = new Entity<>();
         final Entity<Image> powerUpImage = new Entity<>();
-        final Entity<Label> treasureImage = new Entity<>();
+        final Entity<Widget> treasureImage = new Entity<>();
         final Map<EnemyType, Entity<Image>> enemyImages = new HashMap<>();
         {
             for (var type: EnemyType.values()) {
                 enemyImages.put(type, new Entity<>());
             }
         }
-        
+
         TileUI(TileInfo info) {
             tile = info.tile();
             tileImage = new Image();
-            
+
             tile.onEntityTransition(this::handleEntityTransition);
             tile.onPathsChanged(this::updatePaths);
-            tile.onRotationChanged(this::updateRotation);
 
             tileGraphics.add(tileImage);
             tileGraphics.add(highlightedImage);
@@ -202,7 +219,6 @@ public final class BoardUI implements Disposable, Showable {
             tileGraphics.setHeight(tileSize);
 
             updatePaths();
-            updateRotation();
             tileImage.setScaling(Scaling.stretch);
             tileImage.setOrigin(tileSize/2, tileSize/2);
             tileImage.toBack();
@@ -226,11 +242,8 @@ public final class BoardUI implements Disposable, Showable {
             tileImage.setDrawable(new TextureRegionDrawable(tileTextures.get(selectSprite())));
         }
 
-        void updateRotation() {
-            tileImage.setRotation(tile.getRotation() * 90);
-        }
 
-        @Override 
+        @Override
         public void show() {
             STAGE.addActor(tileGraphics);
         }
@@ -261,7 +274,7 @@ public final class BoardUI implements Disposable, Showable {
                 presentEntities.forEach(Entity::removeFlicker);
                 return;
             }
-            
+
             Action[] flickers = ComposedActions.multiFlicker(BASE_SPRITE_TIME, presentEntities.size());
             for (int i = 0; i < presentEntities.size(); i++) {
                 var entity = presentEntities.get(i);
@@ -311,10 +324,41 @@ public final class BoardUI implements Disposable, Showable {
         }
 
         TileSprite selectSprite() {
-            return switch(tile.getPathCount()){
-                case 2 -> (tile.isStraight()) ? TileSprite.STRAIGHT : TileSprite.CORNER;
-                case 3 -> TileSprite.THREE_WAY;
+            return switch (tile.getPathCount()) {
+                case 2 -> {
+                    if (tile.hasPath(Direction.UP) && tile.hasPath(Direction.DOWN))
+                        yield TileSprite.STRAIGHT_NS;
+
+                    if (tile.hasPath(Direction.RIGHT) && tile.hasPath(Direction.LEFT))
+                        yield TileSprite.STRAIGHT_EW;
+
+                    if (tile.hasPath(Direction.UP) && tile.hasPath(Direction.RIGHT))
+                        yield TileSprite.CORNER_NE;
+
+                    if (tile.hasPath(Direction.RIGHT) && tile.hasPath(Direction.DOWN))
+                        yield TileSprite.CORNER_ES;
+
+                    if (tile.hasPath(Direction.DOWN) && tile.hasPath(Direction.LEFT))
+                        yield TileSprite.CORNER_SW;
+
+                    yield TileSprite.CORNER_NW;
+                }
+
+                case 3 -> {
+                    if (!tile.hasPath(Direction.UP))
+                        yield TileSprite.FORK_MISSING_N;
+
+                    if (!tile.hasPath(Direction.RIGHT))
+                        yield TileSprite.FORK_MISSING_E;
+
+                    if (!tile.hasPath(Direction.DOWN))
+                        yield TileSprite.FORK_MISSING_S;
+
+                    yield TileSprite.FORK_MISSING_W;
+                }
+
                 case 4 -> TileSprite.FOUR_WAY;
+
                 default -> TileSprite.EMPTY;
             };
         }
@@ -339,7 +383,7 @@ public final class BoardUI implements Disposable, Showable {
 
             // Only callable when present.
             void activateFlicker(Action flickerAction) {
-                if (flicker != null) { 
+                if (flicker != null) {
                     removeFlicker();
                 }
                 flicker = flickerAction;
@@ -376,9 +420,9 @@ public final class BoardUI implements Disposable, Showable {
             arrowImage.addListener(listener);
         }
 
-        
 
-        @Override 
+
+        @Override
         public void show() {
             STAGE.addActor(arrowImage);
         }
@@ -398,17 +442,26 @@ public final class BoardUI implements Disposable, Showable {
             else {
                 pos.add(0, index);
             }
-            
+
             return pos;
         }
     }
-
     private enum TileSprite {
-        EMPTY ("EmptyTile.png"),
-        STRAIGHT ("StraightTile.png"),
-        CORNER ("BentTile.png"),
-        THREE_WAY ("ForkTile.png"),
-        FOUR_WAY ("FourWayTile.png");
+        STRAIGHT_NS("StraightNS.png"),
+        STRAIGHT_EW("StraightEW.png"),
+
+        CORNER_NE("CornerNE.png"),
+        CORNER_ES("CornerES.png"),
+        CORNER_SW("CornerSW.png"),
+        CORNER_NW("CornerNW.png"),
+
+        FORK_MISSING_N("ForkMissingN.png"),
+        FORK_MISSING_E("ForkMissingE.png"),
+        FORK_MISSING_S("ForkMissingS.png"),
+        FORK_MISSING_W("ForkMissingW.png"),
+
+        FOUR_WAY("FourWay.png"),
+        EMPTY("EmptyTile.png");
 
         final String path;
 

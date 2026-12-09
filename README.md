@@ -43,6 +43,7 @@ A tile-based maze game where players race to be the first to collect all their t
 - [Enemies](https://docs.google.com/document/d/1dX7O7lUW2KOnatMYAExGsDEV2lOmd2zjUcCB1ltucm0/edit?tab=t.0 "Enemies")
 - [Treasure](https://docs.google.com/document/d/18vZ_ndwaJ78zIjhK0ZYcd0S8GAxvvKCrjdHLbsWWsec/edit?tab=t.0 "Treasures")
 - [Powerups](https://docs.google.com/document/d/1OhnZyk5g_jWgIjxDEeMKImv6NGtRK4GTMBCFvDJWqMQ/edit?tab=t.0 "Powerups")
+- [Leaderboard](https://docs.google.com/document/d/1erhjpm4376-IOCImpIzio_HqGzoI539EtdFaTdmXlpw/edit?usp=sharing)
 
 ### Completed
 

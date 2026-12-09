@@ -164,7 +164,7 @@ public final class TreasureUI implements Showable, Disposable {
                 Label label = UIService.createLabel(null);
                 label.setText("T" + number);
                 label.setAlignment(Align.center);
-                label.setSize(card.getWidth(), card.getHeight());
+                label.setSize(card.getWidth()*2, card.getHeight()*2);
                 return label;
             }
 

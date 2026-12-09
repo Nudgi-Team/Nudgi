@@ -20,7 +20,6 @@ public class Tile {
     private final ArrayList<Player> players = new ArrayList<>();
     private final ArrayList<Enemy> enemies = new ArrayList<>();
     private int paths = 0;
-    private int rotation = 0;
     private Integer treasure = null;
     private PowerUp powerUp = null;
 
@@ -63,17 +62,6 @@ public class Tile {
 
     public boolean empty() {
         return paths == 0;
-    }
-
-    private int getStraightRotation() {
-        return hasPath(NORTH) ? 1 : 0;
-    }
-
-    private int getBentRotation() {
-        if(hasPath(NORTH) && hasPath(WEST)) return 0;
-        if(hasPath(SOUTH) && hasPath(WEST)) return 1;
-        if(hasPath(SOUTH) && hasPath(EAST)) return 2;
-        return 3;
     }
 
     private boolean hasPath(int dir){

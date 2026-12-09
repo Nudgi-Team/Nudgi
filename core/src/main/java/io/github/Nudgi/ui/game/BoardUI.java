@@ -1,5 +1,6 @@
 package io.github.Nudgi.ui.game;
 
+import static com.badlogic.gdx.scenes.scene2d.actions.Actions.*;
 import static io.github.Nudgi.ui.StageManager.STAGE;
 import static java.util.function.Predicate.not;
 
@@ -44,15 +45,21 @@ import io.github.Nudgi.ui.listeners.OnClickListener;
 import io.github.Nudgi.util.Direction;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.math.Interpolation;
 
 
 public final class BoardUI implements Disposable, Showable {
     private final Texture highlight = new Texture("highlight.png");
     private final Texture arrowTexture = new Texture("Arrow.png");
-    private final Texture playerTexture = new Texture("Player.png");
     private final Texture powerTexture = new Texture("Powerup.png");
     private final Map<TileSprite, Texture> tileTextures = TileSprite.load();
 
+    private final Map<Integer, Texture> playerTextures = new HashMap<>();
+    {
+        for (int i = 1; i <= 4; i++) {
+            playerTextures.put(i, new Texture("Player" + i + ".png"));
+        }
+    }
     private final Map<EnemyType, Texture> enemyTextures = new HashMap<>();
     {
         for (var type: EnemyType.values()) {
@@ -83,7 +90,8 @@ public final class BoardUI implements Disposable, Showable {
         List<TileUI> tileUIs = builder(board.getTiles(), TileUI::new);
         tileUIs.forEach(ui -> tileUIElements.put(ui.tile(), ui));
 
-        boardState.onTileMoved(info -> tileUIElements.get(info.tile()).updatePos(info.pos()));
+        boardState.onTileMoved((info, edgeTile) ->
+            tileUIElements.get(info.tile()).updatePos(info.pos(), edgeTile, true));
     }
 
     private Widget createTreasureWidget(int treasureKind) {
@@ -167,7 +175,7 @@ public final class BoardUI implements Disposable, Showable {
     public void dispose() {
         highlight.dispose();
         arrowTexture.dispose();
-        playerTexture.dispose();
+        playerTextures.values().forEach(Texture::dispose);
         powerTexture.dispose();
         treasureTextures.forEach(Texture::dispose);
         enemyTextures.values().forEach(Texture::dispose);
@@ -226,16 +234,41 @@ public final class BoardUI implements Disposable, Showable {
             highlightedImage.setScaling(Scaling.stretch);
             highlightedImage.setVisible(false);
 
-            updatePos(info.pos());
+            tileGraphics.setTransform(true);
+            tileGraphics.setOrigin(Align.center);
+            updatePos(info.pos(), false, false);
         }
 
         Tile tile() {
             return tile;
         }
 
-        void updatePos(Vector2 gridPos) {
+
+        void updatePos(Vector2 gridPos, boolean edgeTile, boolean animate) {
             Vector2 pos = toWorldPos(gridPos);
-            tileGraphics.setPosition(pos.x, pos.y); // TODO this can be replaced with an animation
+
+            if (!animate) {
+                tileGraphics.setPosition(pos.x, pos.y);
+                return;
+            }
+
+            tileGraphics.clearActions();
+
+            if (edgeTile) {
+                tileGraphics.toFront();
+
+                tileGraphics.addAction(
+                    sequence(
+                        scaleTo(1.5f, 1.5f, 0.1f, Interpolation.sine),
+                        moveTo(pos.x, pos.y, 0.25f, Interpolation.sine),
+                        scaleTo(1f, 1f, 0.1f, Interpolation.sine)
+                    )
+                );
+            } else {
+                tileGraphics.addAction(
+                    moveTo(pos.x, pos.y, 0.25f, Interpolation.sine)
+                );
+            }
         }
 
         void updatePaths() {
@@ -283,7 +316,8 @@ public final class BoardUI implements Disposable, Showable {
         }
 
         void spawnPlayer(Player player) {
-            playerImage.init(new Image(playerTexture));
+            Texture texture = playerTextures.get(player.getID() + 1);
+            playerImage.init(new Image(texture));
             playerImage.actor.setAlign(Align.center);
         }
 

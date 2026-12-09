@@ -20,7 +20,7 @@ public final class PlayerManager implements Iterable<Player> {
     public static final int MAX_PLAYERS = 4;
 
     private static final Corner[] CORNERS = Corner.values();
-    private static final IntConsumer DEFAULT_ACTION = __ -> {};
+    private static final IntConsumer DEFAULT_ACTION = _1 -> {};
 
     // players may include null spots
     private Player[] players = new Player[MAX_PLAYERS];

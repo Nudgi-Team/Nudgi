@@ -210,7 +210,7 @@ public class GameServer implements MessageHandler {
                     try {
                         controller.fire(Message.deserialize(line));
                     }
-                    catch (MessageDeserializationException __) {}
+                    catch (MessageDeserializationException _1) {}
                 }
             } catch (IOException ignored) {
             } finally {

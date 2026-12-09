@@ -24,7 +24,7 @@ public class Tile {
     private Integer treasure = null;
     private PowerUp powerUp = null;
 
-    private Consumer<TransitionInfo> transitionControl = __ -> {};
+    private Consumer<TransitionInfo> transitionControl = _1 -> {};
     private Runnable pathsListener = () -> {};
     private Runnable rotationListener = () -> {};
 

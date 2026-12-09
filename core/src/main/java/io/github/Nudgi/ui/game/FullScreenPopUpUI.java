@@ -36,8 +36,8 @@ public final class FullScreenPopUpUI implements Disposable, Showable {
         exitButton.addListener(buttonClickListener);
         UIService.modifyTextButtonStyle(exitButton, style -> style.fontColor = Color.BLACK);
 
-        buttonClickListener.switchAction(__ -> dispose())
-            .chainAction(__ -> exitButtonAction.run());
+        buttonClickListener.switchAction(_1 -> dispose())
+            .chainAction(_1 -> exitButtonAction.run());
     }
 
     @Override 

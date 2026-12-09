@@ -81,8 +81,8 @@ public class NetworkController {
             case NewPlayerMessage m       -> handler.onNewPlayer(id, m);
             case PowerUpMessage m         -> handler.onPowerUp(id, m);
             case PowerUpPlacedMessage m   -> handler.onPowerUpPlaced(id, m);
-            case FullNotification __       -> handler.onFull(id);
-            case StartNotification __      -> handler.onStart(id);
+            case FullNotification _1       -> handler.onFull(id);
+            case StartNotification _1      -> handler.onStart(id);
             
         }
     }

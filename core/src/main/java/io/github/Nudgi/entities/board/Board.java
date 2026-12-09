@@ -29,7 +29,7 @@ public final class Board {
     private final Vector2 gridSize;
     private final Map<Direction, ShiftID[]> arrows = new EnumMap<>(Direction.class);
 
-    private Consumer<TileInfo> tileMovedListener = __ -> {};
+    private Consumer<TileInfo> tileMovedListener = _1 -> {};
 
     public Board(int sizeX, int sizeY){
         gridSize = new Vector2(sizeX, sizeY);

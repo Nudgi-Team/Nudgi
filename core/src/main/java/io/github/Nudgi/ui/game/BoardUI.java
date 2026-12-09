@@ -447,21 +447,21 @@ public final class BoardUI implements Disposable, Showable {
         }
     }
     private enum TileSprite {
-        STRAIGHT_NS("StraightNS.png"),
-        STRAIGHT_EW("StraightEW.png"),
+        STRAIGHT_NS("Tiles/StraightNS.png"),
+        STRAIGHT_EW("Tiles/StraightEW.png"),
 
-        CORNER_NE("CornerNE.png"),
-        CORNER_ES("CornerES.png"),
-        CORNER_SW("CornerSW.png"),
-        CORNER_NW("CornerNW.png"),
+        CORNER_NE("Tiles/CornerNE.png"),
+        CORNER_ES("Tiles/CornerES.png"),
+        CORNER_SW("Tiles/CornerSW.png"),
+        CORNER_NW("Tiles/CornerNW.png"),
 
-        FORK_MISSING_N("ForkMissingN.png"),
-        FORK_MISSING_E("ForkMissingE.png"),
-        FORK_MISSING_S("ForkMissingS.png"),
-        FORK_MISSING_W("ForkMissingW.png"),
+        FORK_MISSING_N("Tiles/ForkMissingN.png"),
+        FORK_MISSING_E("Tiles/ForkMissingE.png"),
+        FORK_MISSING_S("Tiles/ForkMissingS.png"),
+        FORK_MISSING_W("Tiles/ForkMissingW.png"),
 
-        FOUR_WAY("FourWay.png"),
-        EMPTY("EmptyTile.png");
+        FOUR_WAY("Tiles/FourWay.png"),
+        EMPTY("Tiles/EmptyTile.png");
 
         final String path;
 

@@ -18,7 +18,7 @@ import io.github.Nudgi.ui.listeners.OnClickListener;
 
 public class LobbyUI implements Disposable, Showable {
     private final Texture lobbyArrowTexture = new Texture("Arrow.png");
-    private final Texture buttonTexture = new Texture("EmptyTile.png");
+    private final Texture buttonTexture = new Texture("Tiles/EmptyTile.png");
 
     private final Label lobbyLabel = UIService.createLabel("See instructions above.");
     private final Label playerCountLabel = UIService.createLabel(null);
@@ -30,7 +30,7 @@ public class LobbyUI implements Disposable, Showable {
     private final OnClickListener startClicker = new OnClickListener();
 
     private final PlayerManager playerManager;
-    
+
     public LobbyUI(PlayerManager playerManager) {
         this.playerManager = playerManager;
         Vector2 buttonSize = new Vector2(VIEW.getWorldWidth()*0.1f, VIEW.getWorldHeight()*0.1f);
@@ -43,7 +43,7 @@ public class LobbyUI implements Disposable, Showable {
         playerCountLabel.setY(VIEW.getWorldHeight()*0.7f);
         playerManager.onPlayerAdded(_ -> update(), false);
         playerManager.onPlayerRemoved(_ -> update(), false);
-        
+
         lobbyPointer.setPosition(VIEW.getWorldWidth()*0.1f, VIEW.getWorldHeight()*0.8f);
         lobbyPointer.setSize(VIEW.getWorldWidth()*0.15f, VIEW.getWorldHeight()*0.15f);
 
@@ -68,12 +68,12 @@ public class LobbyUI implements Disposable, Showable {
         startButton.setVisible(visible);
     }
 
-    @Override 
+    @Override
     public void show() {
         StageManager.addActors(lobbyLabel, playerCountLabel, lobbyPointer, devModeButton, startButton);
-    } 
+    }
 
-    @Override 
+    @Override
     public void dispose() {
         lobbyArrowTexture.dispose();
         buttonTexture.dispose();

@@ -15,7 +15,7 @@ import io.github.Nudgi.ui.UIService;
 import io.github.Nudgi.ui.listeners.OnClickListener;
 
 public final class FullScreenPopUpUI implements Disposable, Showable {
-    private final Texture buttonTexture = new Texture("EmptyTile.png");
+    private final Texture buttonTexture = new Texture("Tiles/EmptyTile.png");
     private final Label message = UIService.createLabel(null);
     private final TextButton exitButton = UIService.createTextButton(null, buttonTexture, null, null);
     private final OnClickListener buttonClickListener = new OnClickListener();
@@ -40,13 +40,13 @@ public final class FullScreenPopUpUI implements Disposable, Showable {
             .chainAction(_ -> exitButtonAction.run());
     }
 
-    @Override 
+    @Override
     public void show() {
         STAGE.addActor(message);
         STAGE.addActor(exitButton);
     }
 
-    @Override 
+    @Override
     public void dispose() {
         buttonTexture.dispose();
     }

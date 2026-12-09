@@ -41,8 +41,8 @@ public class LobbyUI implements Disposable, Showable {
         UIService.centerWidget(playerCountLabel, true, false);
         playerCountLabel.setFontScale(1.7f);
         playerCountLabel.setY(VIEW.getWorldHeight()*0.7f);
-        playerManager.onPlayerAdded(_ -> update(), false);
-        playerManager.onPlayerRemoved(_ -> update(), false);
+        playerManager.onPlayerAdded(__ -> update(), false);
+        playerManager.onPlayerRemoved(__ -> update(), false);
         
         lobbyPointer.setPosition(VIEW.getWorldWidth()*0.1f, VIEW.getWorldHeight()*0.8f);
         lobbyPointer.setSize(VIEW.getWorldWidth()*0.15f, VIEW.getWorldHeight()*0.15f);
@@ -80,13 +80,13 @@ public class LobbyUI implements Disposable, Showable {
     }
 
     public void onDevModeClick(Runnable listener) {
-        devModeClicker.switchAction(_ -> dispose())
-            .chainAction(_ -> listener.run());
+        devModeClicker.switchAction(__ -> dispose())
+            .chainAction(__ -> listener.run());
     }
 
     public void onStartClick(Runnable listener) {
-        startClicker.switchAction(_ -> dispose())
-            .chainAction(_ -> listener.run());
+        startClicker.switchAction(__ -> dispose())
+            .chainAction(__ -> listener.run());
     }
 
     public void waitingMode() {

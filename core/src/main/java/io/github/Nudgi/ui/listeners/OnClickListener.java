@@ -13,7 +13,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
  * @see OnInputListener
  */
 public class OnClickListener extends ClickListener {
-    private static final Consumer<ClickEvent> DEFAULT_ACTION = _ -> {};
+    private static final Consumer<ClickEvent> DEFAULT_ACTION = __ -> {};
 
     private Consumer<ClickEvent> action;
 

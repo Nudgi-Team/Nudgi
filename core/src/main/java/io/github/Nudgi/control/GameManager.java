@@ -7,6 +7,7 @@ import static java.util.function.Predicate.not;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -15,6 +16,7 @@ import java.util.HashSet;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Disposable;
@@ -26,6 +28,7 @@ import io.github.Nudgi.control.network.protocol.*;
 import io.github.Nudgi.control.network.protocol.Message.MessageDeserializationException;
 import io.github.Nudgi.control.network.protocol.PowerUpMessage.PowerUpAction;
 import io.github.Nudgi.control.network.protocol.TreasureMessage.Delta;
+import io.github.Nudgi.entities.player.LeaderboardEntry;
 import io.github.Nudgi.entities.PowerUp;
 import io.github.Nudgi.entities.ShiftID;
 import io.github.Nudgi.entities.TreasureManager;
@@ -49,6 +52,7 @@ import io.github.Nudgi.ui.game.FullScreenPopUpUI;
 import io.github.Nudgi.ui.game.PowerUpUI;
 import io.github.Nudgi.ui.listeners.OnInputListener;
 import io.github.Nudgi.ui.listeners.InputResponder.*;
+import io.github.Nudgi.ui.lobby.LeaderboardUI;
 import io.github.Nudgi.ui.lobby.LobbyUI;
 
 
@@ -63,6 +67,7 @@ public class GameManager implements Disposable, MessageHandler {
     private final PlayerManager playerManager;
     private final EnemyManager enemyManager = new EnemyManager();
     private final UIManager ui;
+    private final LeaderboardUI leaderboardUI = new LeaderboardUI();
     private final TreasureController treasureController = new TreasureController();
     private final Set<Integer> respawning = new HashSet<>();   // player IDs with a respawn message in flight (render thread only)
 
@@ -118,6 +123,7 @@ public class GameManager implements Disposable, MessageHandler {
 
     @Override
     public void dispose() {
+        leaderboardUI.dispose();
         GameClient c = client;
         if (c != null) c.close();
         GameServer s = server;
@@ -588,6 +594,73 @@ public class GameManager implements Disposable, MessageHandler {
         STAGE.clear();
         var exitScreen = new FullScreenPopUpUI(withMessage, "Exit", Gdx.app::exit);
         exitScreen.show();
+
+        List<LeaderboardEntry> entries = buildLeaderboardEntries();
+        leaderboardUI.setEntries(entries);
+        leaderboardUI.show();
+    }
+
+    private List<LeaderboardEntry> buildLeaderboardEntries() {
+        List<LeaderboardEntry> entries = new ArrayList<>();
+        for (Player player : playerManager) {
+            if (player == null) continue;
+            String name = "Player " + getPlayerDisplayID(player.getID());
+            Color tint = pawnTintFor(player);
+            String colorName = pawnColorNameFor(player);
+
+            // Replace these placeholder calculations with your Player getters (e.g., captured count / score)
+            int treasuresCaptured = Math.max(0, TreasureManager.TREASURE_COUNT - player.getTreasureCount());
+            int overallScore = treasuresCaptured * 100;
+
+            entries.add(new LeaderboardEntry(name, colorName, tint, treasuresCaptured, overallScore, false));
+        }
+
+        if (entries.isEmpty()) {
+            entries.add(new LeaderboardEntry("Player 1", "Blue", Color.ROYAL, 6, 1400, false));
+            entries.add(new LeaderboardEntry("Player 2", "Green", Color.FOREST, 4, 1100, false));
+            entries.add(new LeaderboardEntry("Player 3", "Yellow", Color.GOLD, 2, 750, false));
+            entries.add(new LeaderboardEntry("Player 4", "Red", Color.SCARLET, 1, 300, true));
+            return entries;
+        }
+
+        entries.sort(Comparator.comparingInt(LeaderboardEntry::getOverallScore).reversed());
+
+        // Mark lowest score entry with the Last Place Award
+        int minScore = entries.stream().mapToInt(LeaderboardEntry::getOverallScore).min().orElse(0);
+        List<LeaderboardEntry> marked = new ArrayList<>(entries.size());
+        boolean lastPlaceAssigned = false;
+        for (int i = 0; i < entries.size(); i++) {
+            LeaderboardEntry e = entries.get(i);
+            boolean isLast = !lastPlaceAssigned && i == entries.size() - 1 && e.getOverallScore() == minScore;
+            if (isLast) lastPlaceAssigned = true;
+            marked.add(new LeaderboardEntry(
+                e.getPlayerName(),
+                e.getPawnColorName(),
+                e.getPawnTint(),
+                e.getTreasuresCaptured(),
+                e.getOverallScore(),
+                isLast
+            ));
+        }
+        return marked;
+    }
+
+    private Color pawnTintFor(Player player) {
+        return switch (player.getStartingCorner()) {
+            case TOP_LEFT -> Color.ROYAL;
+            case TOP_RIGHT -> Color.SCARLET;
+            case BOTTOM_LEFT -> Color.FOREST;
+            case BOTTOM_RIGHT -> Color.GOLD;
+        };
+    }
+
+    private String pawnColorNameFor(Player player) {
+        return switch (player.getStartingCorner()) {
+            case TOP_LEFT -> "Blue";
+            case TOP_RIGHT -> "Red";
+            case BOTTOM_LEFT -> "Green";
+            case BOTTOM_RIGHT -> "Yellow";
+        };
     }
 
 

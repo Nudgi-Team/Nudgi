@@ -24,7 +24,7 @@ public final class FullScreenPopUpUI implements Disposable, Showable {
         Vector2 topRight = StageManager.getWorldSize();
 
         message.setText(labelMessage);
-        message.setFontScale(1.7f);
+        message.setFontScale(0.85f);
         message.setY(topRight.y/1.7f);
         UIService.centerWidget(message, true, false);
 

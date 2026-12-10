@@ -15,7 +15,9 @@ import java.util.HashSet;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Disposable;
 
@@ -47,17 +49,16 @@ import io.github.Nudgi.ui.UIManager.GameUI;
 import io.github.Nudgi.ui.game.BoardUI;
 import io.github.Nudgi.ui.game.FullScreenPopUpUI;
 import io.github.Nudgi.ui.game.PowerUpUI;
-import io.github.Nudgi.ui.listeners.OnInputListener;
-import io.github.Nudgi.ui.listeners.InputResponder.*;
 import io.github.Nudgi.ui.lobby.LobbyUI;
 
 
 public class GameManager implements Disposable, MessageHandler {
     private static final Consumer<Runnable> mainThread = Gdx.app::postRunnable;   // runs something on the render thread
-    
-    private final StringBuilder ipBuffer = new StringBuilder();
+
     private final Label turnPlayerLabel = UIService.createLabel(null);
     private final Label turnStepLabel = UIService.createLabel(null);
+    private final Sound footstepsSound = Gdx.audio.newSound(Gdx.files.internal("Sounds/footsteps.wav"));
+    private final Sound rockSlidingSound = Gdx.audio.newSound(Gdx.files.internal("Sounds/rock-sliding.wav"));
     private final List<Tile> eligibleMovement = new ArrayList<>();
     private final Board board;
     private final PlayerManager playerManager;
@@ -71,14 +72,12 @@ public class GameManager implements Disposable, MessageHandler {
     private volatile GameClient client;
     private volatile boolean started;              // host or join was chosen
     private volatile boolean rejected;             // server said FULL
-    private volatile String status = "Press H to host, J to join";
-    private volatile String hostInfo = "";
+    private volatile String status = "Enter a server IP to join or host a game";
 
     private TurnStep step;
     private String shownStatus;
     private int myId = -1;
     private int turnId = -1;
-    private boolean typing;
     private boolean devMode = false;
     private Consumer<Message> dispatcher;
     private int movement = 0;
@@ -93,22 +92,22 @@ public class GameManager implements Disposable, MessageHandler {
         LobbyUI lobby = ui.getLobbyUI();
         lobby.onDevModeClick(this::beginDevMode);
         lobby.onStartClick(() -> client.send(new StartNotification()));
-
-        OnInputListener listener = new OnInputListener();
-        listener.setResponder(KeyTyped.class, event -> handleTypedChar(event.character()));
-        listener.setResponder(KeyDown.class, event -> handleKeyDown(event.keycode()));
-        STAGE.addListener(listener);
+        lobby.onHostClick(this::host);
+        lobby.onJoinClick(this::join);
     }
 
     public void update() {
-        if (!started && !typing) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.H)) host();
-            else if (Gdx.input.isKeyJustPressed(Input.Keys.J)) startTyping();
+        ui.update();
+        if (!started && STAGE.getKeyboardFocus() == null) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
+                ui.getLobbyUI().selectHost();
+                host();
+            }
         }
         String s = status;
         if (networked() && turnId >= 0) {
-            s += myTurn() ? "  |  YOUR TURN" : "  |  " + playerManager.fetchPlayer(turnId) + "'s turn";
-            turnPlayerLabel.setText(s);
+            turnPlayerLabel.setText(playerManager.fetchPlayer(turnId) + "'s turn");
+            updateTurnPlayerLabelBounds();
         }
         if (!s.equals(shownStatus)) {
             shownStatus = s;
@@ -122,6 +121,8 @@ public class GameManager implements Disposable, MessageHandler {
         if (c != null) c.close();
         GameServer s = server;
         if (s != null) s.stop();
+        footstepsSound.dispose();
+        rockSlidingSound.dispose();
     }
 
     private TreasureTileInfo[] generateTreasures() {
@@ -159,65 +160,19 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
 
-    private void startTyping() {
-        typing = true;
-        ipBuffer.setLength(0);
-        showTyping();
-    }
-
-
     private void uiInit() {
         STAGE.addActor(turnPlayerLabel);
         STAGE.addActor(turnStepLabel);
 
-        turnPlayerLabel.setPosition(0.05f*VIEW.getWorldWidth(), VIEW.getWorldHeight()*0.95f);
+        turnPlayerLabel.setAlignment(Align.center);
+        updateTurnPlayerLabelBounds();
         turnStepLabel.setY(VIEW.getWorldHeight()*0.05f);
         UIService.centerWidget(turnStepLabel, true, false);
     }
 
-    private void showTyping() {
-        status = "Join IP: " + ipBuffer + "_   (Enter = connect, Esc = cancel)";
-    }
-
-    private void appendFiltered(CharSequence s) {
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (Character.isLetterOrDigit(c) || c == '.' || c == '-') ipBuffer.append(c);
-        }
-    }
-
-    private boolean handleTypedChar(char c) {
-        if (!typing) return false;
-        if (c == '\r' || c == '\n') {
-            typing = false;
-            String ip = ipBuffer.toString().trim();
-            join(ip.isEmpty() ? "localhost" : ip);
-        } else if (c == '\b') {
-            if (!ipBuffer.isEmpty()) ipBuffer.setLength(ipBuffer.length() - 1);
-            showTyping();
-        } else {
-            appendFiltered(String.valueOf(c));
-            showTyping();
-        }
-        return true;
-    }
-
-    private boolean handleKeyDown(int keycode) {
-        if (!typing) return false;
-        if (keycode == Input.Keys.ESCAPE) {
-            typing = false;
-            status = "Press H to host, J to join";
-            return true;
-        }
-        boolean ctrl = Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
-        // Code for handling copy and paste since it's not a true text bar
-        if (keycode == Input.Keys.V && ctrl) {
-            String clip = Gdx.app.getClipboard().getContents();
-            if (clip != null) appendFiltered(clip.trim());
-            showTyping();
-            return true;
-        }
-        return false;
+    private void updateTurnPlayerLabelBounds() {
+        turnPlayerLabel.setSize(VIEW.getWorldWidth(), turnPlayerLabel.getPrefHeight());
+        turnPlayerLabel.setPosition(0, VIEW.getWorldHeight()*0.95f - turnPlayerLabel.getHeight());
     }
 
     private void connectTo(String host) {
@@ -252,8 +207,9 @@ public class GameManager implements Disposable, MessageHandler {
                     () -> enemiesPending = true,
                     (int) (size.x * size.y));
             server.start();
-            hostInfo = " - hosting on " + GameServer.getLanAddresses();
-            System.out.println("Hosting. Others join with one of: " + GameServer.getLanAddresses());
+            List<String> addresses = GameServer.getLanAddresses();
+            ui.getLobbyUI().showHostAddresses(addresses);
+            System.out.println("Hosting. Others join with one of: " + addresses);
             connectTo("127.0.0.1"); // Lets the game start hosted "offline" so the game doesn't just freeze
         } catch (IOException e) {
             status = "Host failed: " + e.getMessage();
@@ -266,7 +222,8 @@ public class GameManager implements Disposable, MessageHandler {
     public void join(String hostAddress) {
         if (started) return;
         started = true;
-        connectTo(hostAddress);
+        String address = hostAddress.trim();
+        connectTo(address.isEmpty() ? "localhost" : address);
     }
 
 
@@ -291,7 +248,7 @@ public class GameManager implements Disposable, MessageHandler {
     @Override
     public void onWelcome(int from, WelcomeMessage m) {
         myId = m.getNewID();
-        status = "You are player " + getPlayerDisplayID(myId) + hostInfo;
+        status = "You are player " + getPlayerDisplayID(myId);
         if (server != null) {
             LobbyUI lobby = ui.getLobbyUI();
             lobby.waitingMode();
@@ -312,6 +269,7 @@ public class GameManager implements Disposable, MessageHandler {
         Player player = playerManager.fetchPlayer(m.getPlayerID());
         TileInfo target = board.fetchTile(m.getTileID());
         board.movePlayer(player, target.pos());
+        footstepsSound.play();
         clearHighlights();
         generateRandomMovement();
         if (playerWon(player) && myId == player.getID()) {
@@ -335,7 +293,7 @@ public class GameManager implements Disposable, MessageHandler {
             client.send(new PowerUpPlacedMessage(powerInfo));
         }
     }
- 
+
     @Override
     public void onEnemyMoved(int from, EnemyMovedMessage m){
         Enemy enemy = findEnemyByID(m.getEnemyID());
@@ -357,7 +315,7 @@ public class GameManager implements Disposable, MessageHandler {
     @Override
     public void onTurn(int from, TurnMessage m) {
         turnId = m.getTurnPlayerID();
-        
+
         if (playerManager.getYourself().isHost() && ThreadLocalRandom.current().nextDouble(0, 1) < 0.25) {
             spawnRandomPowers(1);
         }
@@ -381,6 +339,7 @@ public class GameManager implements Disposable, MessageHandler {
     public void onShift(int from, ShiftMessage m) {
         ShiftID id = m.getShiftID();
         board.shift(id);
+        rockSlidingSound.play();
     }
 
     @Override
@@ -418,7 +377,7 @@ public class GameManager implements Disposable, MessageHandler {
         playerManager.fetchPlayer(targetPlayer).assignTreasures(treasures);
     }
 
-    @Override 
+    @Override
     public void onPowerUp(int from, PowerUpMessage m) {
         Player user = playerManager.fetchPlayer(m.getUserId());
         PowerUp power = m.getPowerUp();
@@ -428,7 +387,7 @@ public class GameManager implements Disposable, MessageHandler {
                     movement += 2;
                     findAvailablePaths();
                 }
-                
+
             }
             case COLLECT -> {
                 user.collectPowerup(power);
@@ -438,7 +397,7 @@ public class GameManager implements Disposable, MessageHandler {
         }
     }
 
-    @Override 
+    @Override
     public void onPowerUpPlaced(int from, PowerUpPlacedMessage m) {
         PowerUpTileInfo placement = m.getPlacement();
         board.placePowerUp(placement);
@@ -480,7 +439,7 @@ public class GameManager implements Disposable, MessageHandler {
 
                 if (board.getPlayerPosition(player).equals(board.getEnemyPosition(enemy))){
                     System.out.println("COLLISION! Player " + player.getID() + " hit Enemy " + enemy.id());
-                    TileInfo target = 
+                    TileInfo target =
                         board.randomTile(List.of(not(info -> board.enemyWithinOneTile(info.pos()))))
                         .orElseGet(board::randomTile);
                     System.out.println("RESPAWNING PLAYER");

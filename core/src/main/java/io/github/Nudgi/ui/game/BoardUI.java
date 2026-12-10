@@ -75,6 +75,7 @@ public final class BoardUI implements Disposable, Showable {
     private final List<ArrowUI> arrowUIElements;
     private final List<Widget> treasureUIElements;
     private final List<Texture> treasureTextures = new ArrayList<>();
+    private List<Tile> pendingSelection;
 
     public BoardUI(Board board, float boardSize, Vector2 basePosition) {
 
@@ -109,7 +110,7 @@ public final class BoardUI implements Disposable, Showable {
     }
     private static Label generateTreasureLabel(int treasureKind) {
         Label tLabel = UIService.createLabel("T" + (treasureKind+1));
-        tLabel.setFontScale(0.7f);
+        tLabel.setFontScale(0.35f);
         tLabel.setAlignment(Align.center);
         tLabel.setColor(Color.YELLOW);
         return tLabel;
@@ -144,9 +145,28 @@ public final class BoardUI implements Disposable, Showable {
     }
 
     public void selectTiles(List<Tile> tiles) {
+        if (tileUIElements.values().stream().anyMatch(TileUI::isAnimating)) {
+            pendingSelection = List.copyOf(tiles);
+            return;
+        }
+
+        pendingSelection = null;
+        applySelection(tiles);
+    }
+
+    private void applySelection(List<Tile> tiles) {
         tiles.stream()
             .map(tileUIElements::get)
             .forEach(TileUI::select);
+    }
+
+    public void update() {
+        if (pendingSelection == null || tileUIElements.values().stream().anyMatch(TileUI::isAnimating)) {
+            return;
+        }
+
+        applySelection(pendingSelection);
+        pendingSelection = null;
     }
 
     public void onTileClicked(IntConsumer action) {
@@ -162,6 +182,7 @@ public final class BoardUI implements Disposable, Showable {
     }
 
     public void clearSelectedTiles() {
+        pendingSelection = null;
         tileUIElements.values().forEach(TileUI::unselect);
     }
 
@@ -283,6 +304,10 @@ public final class BoardUI implements Disposable, Showable {
 
         boolean isSelected() {
             return highlightedImage.isVisible();
+        }
+
+        boolean isAnimating() {
+            return tileGraphics.hasActions();
         }
 
         void select() {

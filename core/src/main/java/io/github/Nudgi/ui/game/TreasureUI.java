@@ -38,7 +38,6 @@ public final class TreasureUI implements Showable, Disposable {
     private static final float MARGIN = 0.02f;        // of world height
     private static final float SPREAD_STEP = 0.35f;   // of card width
     private static final float MAX_SPREAD = 0.20f;    // of world width
-    private static final float ICON_SCALE = 0.70f;    // of card size
     private static final float FLIP_HALF_TIME = 0.15f;
 
     private final Group[] stacks;
@@ -62,7 +61,7 @@ public final class TreasureUI implements Showable, Disposable {
 
         if (!Gdx.files.internal(file).exists()) {
             Label label = UIService.createLabel("T" + (treasureKind + 1));
-            label.setFontScale(0.7f);
+            label.setFontScale(0.35f);
             label.setAlignment(Align.center);
             label.setColor(Color.YELLOW);
             return label;
@@ -169,15 +168,8 @@ public final class TreasureUI implements Showable, Disposable {
             }
 
             Texture art = texture(file);
-            float scale = ICON_SCALE * Math.min(
-                card.getWidth() / art.getWidth(),
-                card.getHeight() / art.getHeight());
-
             Image image = new Image(art);
-            image.setSize(art.getWidth() * scale, art.getHeight() * scale);
-            image.setPosition(
-                (card.getWidth() - image.getWidth()) / 2f,
-                (card.getHeight() - image.getHeight()) / 2f);
+            image.setSize(card.getWidth(), card.getHeight());
             return image;
         }
 

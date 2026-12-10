@@ -55,6 +55,12 @@ public class UIManager {
         boardUi.clearSelectedTiles();
     }
 
+    public void update() {
+        if (boardUi != null) {
+            boardUi.update();
+        }
+    }
+
     private void setMode(Mode mode) {
         switch(mode) {
             case LOBBY -> setToLobby();
@@ -68,6 +74,9 @@ public class UIManager {
     }
 
     private void setToGame() {
+        if (lobby != null) {
+            lobby.dispose();
+        }
         lobby = null;
         treasureUi = new TreasureUI(playerManager);
         powerUpUI = new PowerUpUI(playerManager);

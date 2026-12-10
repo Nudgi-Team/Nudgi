@@ -22,6 +22,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 import com.badlogic.gdx.utils.Scaling;
 import io.github.Nudgi.entities.player.Player;
@@ -168,9 +169,24 @@ public final class TreasureUI implements Showable, Disposable {
             }
 
             Texture art = texture(file);
-            Image image = new Image(art);
+            Image image = new Image(centerCrop(art, card.getWidth() / card.getHeight()));
             image.setSize(card.getWidth(), card.getHeight());
             return image;
+        }
+
+        private TextureRegion centerCrop(Texture texture, float targetAspect) {
+            TextureRegion region = new TextureRegion(texture);
+            float sourceAspect = texture.getWidth() / (float) texture.getHeight();
+            if (sourceAspect > targetAspect) {
+                float visibleWidth = targetAspect / sourceAspect;
+                region.setU((1f - visibleWidth) / 2f);
+                region.setU2((1f + visibleWidth) / 2f);
+            } else {
+                float visibleHeight = sourceAspect / targetAspect;
+                region.setV((1f - visibleHeight) / 2f);
+                region.setV2((1f + visibleHeight) / 2f);
+            }
+            return region;
         }
 
         private void flip(Group card, int value) {

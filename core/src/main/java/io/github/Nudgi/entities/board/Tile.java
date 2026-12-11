@@ -23,7 +23,7 @@ public class Tile {
     private Integer treasure = null;
     private PowerUp powerUp = null;
 
-    private Consumer<TransitionInfo> transitionControl = _ -> {};
+    private Consumer<TransitionInfo> transitionControl = _1 -> {};
     private Runnable pathsListener = () -> {};
 
     public Tile(boolean north, boolean south, boolean east, boolean west, int tileID){

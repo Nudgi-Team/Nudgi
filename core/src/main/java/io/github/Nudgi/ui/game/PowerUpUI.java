@@ -63,7 +63,7 @@ public final class PowerUpUI implements Disposable, Showable {
     }
 
     private void addPowerUpListener(int slot, BiConsumer<Integer, PowerUp> listener) {
-        powerUpListeners[slot].chainAction(_ -> you.getPowerupInSlot(slot)
+        powerUpListeners[slot].chainAction(_1 -> you.getPowerupInSlot(slot)
             .ifPresent(power -> listener.accept(slot, power))
         );
     }

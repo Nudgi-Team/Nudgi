@@ -28,7 +28,7 @@ import io.github.Nudgi.ui.UIService;
 import io.github.Nudgi.ui.listeners.OnClickListener;
 
 public class LobbyUI implements Disposable, Showable {
-    private final Texture buttonTexture = new Texture("Tiles/EmptyTile.png");
+    private final Texture startButtonTexture = new Texture("StartButton.png");
 
     private final Label titleLabel = UIService.createLabel("Nudgi");
     private final Label lobbyLabel = UIService.createLabel("Host a game or join a friend.");
@@ -38,8 +38,7 @@ public class LobbyUI implements Disposable, Showable {
     private final Label joinHintLabel = UIService.createLabel("Enter the host's IP address.");
     private final Label playerCountLabel = UIService.createLabel(null);
     private final TextField addressField = UIService.createTextField("Host IP address");
-    private final TextButton devModeButton = UIService.createTextButton("DevMode", buttonTexture, null, null);
-    private final TextButton startButton = UIService.createTextButton("Start", buttonTexture, null, null);
+    private final TextButton startButton = UIService.createTextButton(null, startButtonTexture, null, null);
     private final TextButton hostButton = UIService.createTextButton("Host");
     private final TextButton joinButton = UIService.createTextButton("Join");
     private final Image hostPanel = new Image(UIService.createColorDrawable(new Color(0.22f, 0.23f, 0.29f, 0.92f)));
@@ -47,7 +46,6 @@ public class LobbyUI implements Disposable, Showable {
     private final Group hostGroup = new Group();
     private final Group joinGroup = new Group();
 
-    private final OnClickListener devModeClicker = new OnClickListener();
     private final OnClickListener startClicker = new OnClickListener();
     private final OnClickListener hostClicker = new OnClickListener();
     private final OnClickListener joinClicker = new OnClickListener();
@@ -105,8 +103,8 @@ public class LobbyUI implements Disposable, Showable {
         playerCountLabel.setSize(panelWidth, playerCountLabel.getPrefHeight());
         playerCountLabel.setPosition(0, worldHeight * 0.03f);
         hostGroup.addActor(playerCountLabel);
-        playerManager.onPlayerAdded(_ -> update(), false);
-        playerManager.onPlayerRemoved(_ -> update(), false);
+        playerManager.onPlayerAdded(_1 -> update(), false);
+        playerManager.onPlayerRemoved(_1 -> update(), false);
 
         addressField.setSize(panelWidth - worldWidth * 0.05f, worldHeight * 0.075f);
         addressField.setPosition(worldWidth * 0.025f, worldHeight * 0.31f);
@@ -119,11 +117,6 @@ public class LobbyUI implements Disposable, Showable {
         joinButton.addListener(joinClicker);
         styleActionButton(joinButton, new Color(0.25f, 0.43f, 0.72f, 1f));
         joinGroup.addActor(joinButton);
-
-        devModeButton.setPosition(worldWidth * 0.84f, worldHeight * 0.035f);
-        devModeButton.setSize(worldWidth * 0.12f, worldHeight * 0.07f);
-        devModeButton.addListener(devModeClicker);
-        UIService.modifyTextButtonStyle(devModeButton, style -> style.fontColor = Color.BLUE);
 
         startButton.setPosition(worldWidth * 0.43f, worldHeight * 0.035f);
         startButton.setSize(worldWidth * 0.14f, worldHeight * 0.07f);
@@ -167,34 +160,27 @@ public class LobbyUI implements Disposable, Showable {
     @Override
     public void show() {
         StageManager.addActors(
-            hostGroup, joinGroup, titleLabel, lobbyLabel, devModeButton, startButton);
+            hostGroup, joinGroup, titleLabel, lobbyLabel, startButton);
     }
 
     @Override
     public void dispose() {
-        buttonTexture.dispose();
-    }
-
-    public void onDevModeClick(Runnable listener) {
-        devModeClicker.switchAction(_ -> {
-            focusPanel(hostGroup, joinGroup, false);
-            listener.run();
-        });
+        startButtonTexture.dispose();
     }
 
     public void onStartClick(Runnable listener) {
-        startClicker.switchAction(_ -> listener.run());
+        startClicker.switchAction(_1 -> listener.run());
     }
 
     public void onHostClick(Runnable listener) {
-        hostClicker.switchAction(_ -> {
+        hostClicker.switchAction(_1 -> {
             selectHost();
             listener.run();
         });
     }
 
     public void onJoinClick(Consumer<String> listener) {
-        joinClicker.switchAction(_ -> {
+        joinClicker.switchAction(_1 -> {
             focusPanel(joinGroup, hostGroup, true);
             listener.accept(addressField.getText().trim());
         });
@@ -222,7 +208,6 @@ public class LobbyUI implements Disposable, Showable {
 
         optionSelected = true;
         other.setTouchable(Touchable.disabled);
-        devModeButton.setVisible(false);
         if (joining) {
             startButton.setVisible(false);
         }

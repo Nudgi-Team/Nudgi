@@ -4,7 +4,7 @@ buildscript {
     gradlePluginPortal()
   }
   dependencies {
-    classpath "io.github.fourlastor:construo:2.1.0"
+    classpath "io.github.fourlastor:construo:2.4.0"
     if(enableGraalNative == 'true') {
       classpath "org.graalvm.buildtools.native:org.graalvm.buildtools.native.gradle.plugin:0.9.28"
     }
@@ -51,7 +51,6 @@ run {
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)
   jvmArgs += "--enable-native-access=ALL-UNNAMED"
-  jvmArgs += "--sun-misc-unsafe-memory-access=allow"
   if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
 }
 

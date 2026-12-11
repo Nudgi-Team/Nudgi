@@ -1,6 +1,7 @@
 package io.github.Nudgi.entities.board;
 
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -29,7 +30,7 @@ public final class Board {
     private final Vector2 gridSize;
     private final Map<Direction, ShiftID[]> arrows = new EnumMap<>(Direction.class);
 
-    private Consumer<TileInfo> tileMovedListener = _ -> {};
+    private BiConsumer<TileInfo, Boolean> tileMovedListener = (_, _) -> {};
 
     public Board(int sizeX, int sizeY){
         gridSize = new Vector2(sizeX, sizeY);
@@ -71,7 +72,7 @@ public final class Board {
         }
     }
 
-    public void onTileMoved(Consumer<TileInfo> action) {
+    public void onTileMoved(BiConsumer<TileInfo, Boolean> action) {
         tileMovedListener = tileMovedListener.andThen(action);
     }
 
@@ -89,40 +90,41 @@ public final class Board {
     }
 
     private void shift(int index, Direction direction) {
-        Tile wrap;
+        Tile wrap = switch (direction) {
+            case DOWN -> tiles[index][0];
+            case UP -> tiles[index][(int) (gridSize.y - 1)];
+            case LEFT -> tiles[0][index];
+            case RIGHT -> tiles[(int) (gridSize.x - 1)][index];
+        };
         List<TileInfo> movedTiles = new ArrayList<>();
 
         switch (direction) {
             case DOWN -> {
-                wrap = tiles[index][0];
                 for (int y = 1; y < gridSize.y; y++) {
                     moveTile(movedTiles, index, y, index, y-1);
                 }
                 moveTile(movedTiles, wrap, index, (int)gridSize.y - 1);
             }
             case UP -> {
-                wrap = tiles[index][(int) (gridSize.y - 1)];
                 for (int y = (int) (gridSize.y - 2); y >= 0; y--) {
                     moveTile(movedTiles, index, y, index, y+1);
                 }
                 moveTile(movedTiles, wrap, index, 0);
             }
             case LEFT -> {
-                wrap = tiles[0][index];
                 for (int x = 1; x < gridSize.x; x++) {
                     moveTile(movedTiles, x, index, x-1, index);
                 }
                 moveTile(movedTiles, wrap, (int)gridSize.x - 1, index);
             }
             case RIGHT -> {
-                wrap = tiles[(int) (gridSize.x - 1)][index];
                 for (int x = (int) (gridSize.x - 2); x >= 0; x--) {
                     moveTile(movedTiles, x, index, x+1, index);
                 }
                 moveTile(movedTiles, wrap, 0, index);
             }
         }
-        movedTiles.forEach(tileMovedListener::accept);
+        movedTiles.forEach(tile -> tileMovedListener.accept(tile, tile.tile() == wrap));
     }
 
     // Only call for adjacent tiles.

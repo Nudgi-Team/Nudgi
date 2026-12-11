@@ -14,6 +14,7 @@ import io.github.Nudgi.entities.board.Board;
 import io.github.Nudgi.entities.player.PlayerManager;
 import io.github.Nudgi.ui.StageManager;
 import io.github.Nudgi.ui.UIManager;
+import io.github.Nudgi.ui.UIService;
 
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class Main extends ApplicationAdapter {
@@ -57,5 +58,6 @@ public class Main extends ApplicationAdapter {
     public void dispose() {
         game.dispose();
         STAGE.dispose();
+        UIService.dispose();
     }
 }

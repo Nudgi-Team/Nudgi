@@ -20,13 +20,11 @@ public class Tile {
     private final ArrayList<Player> players = new ArrayList<>();
     private final ArrayList<Enemy> enemies = new ArrayList<>();
     private int paths = 0;
-    private int rotation = 0;
     private Integer treasure = null;
     private PowerUp powerUp = null;
 
     private Consumer<TransitionInfo> transitionControl = _1 -> {};
     private Runnable pathsListener = () -> {};
-    private Runnable rotationListener = () -> {};
 
     public Tile(boolean north, boolean south, boolean east, boolean west, int tileID){
         this.tileID = tileID;
@@ -38,7 +36,6 @@ public class Tile {
         newPaths |= west ? WEST:0;
 
         setPaths(newPaths);
-        setRotation();
     }
 
     public Tile(int tileID){
@@ -57,7 +54,6 @@ public class Tile {
             paths |= (1<<dir);
         }
         pathsListener.run();
-        setRotation();
     }
 
     public boolean isStraight() {
@@ -66,40 +62,6 @@ public class Tile {
 
     public boolean empty() {
         return paths == 0;
-    }
-
-    public int getRotation() {
-        return rotation;
-    }
-
-    private void setRotation(){
-        rotation = switch(getPathCount()) {
-            case 2 -> (isStraight()) ? getStraightRotation() : getBentRotation();
-            case 3 -> {
-                if(!hasPath(SOUTH)){
-                    yield 0;
-                } else if(!hasPath(EAST)){
-                    yield 1;
-                } else if(!hasPath(NORTH)){
-                    yield 2;
-                } else{
-                    yield 3;
-                }
-            }
-            default -> 0;
-        };
-        rotationListener.run();
-    }
-
-    private int getStraightRotation() {
-        return hasPath(NORTH) ? 1 : 0;
-    }
-
-    private int getBentRotation() {
-        if(hasPath(NORTH) && hasPath(WEST)) return 0;
-        if(hasPath(SOUTH) && hasPath(WEST)) return 1;
-        if(hasPath(SOUTH) && hasPath(EAST)) return 2;
-        return 3;
     }
 
     private boolean hasPath(int dir){
@@ -125,7 +87,6 @@ public class Tile {
     public void setPaths(int newPaths) {
         if (newPaths == paths) return;
         paths = newPaths;
-        setRotation();
         pathsListener.run();
     }
 
@@ -170,7 +131,7 @@ public class Tile {
             transitionControl.accept(new EnemyTransition(e, false));
         }
     }
-    
+
     public void addTreasure(int treasure) {
         this.treasure = treasure;
         transitionControl.accept(new TreasureTransition(treasure, true));
@@ -200,15 +161,6 @@ public class Tile {
      */
     public void onPathsChanged(Runnable listener) {
         pathsListener = Objects.requireNonNull(listener);
-    }
-
-    /**
-     * Sets up a listener that activates whenever this tile's rotation
-     * is changed.
-     * @param listener The listener to run. It receives the new rotation.
-     */
-    public void onRotationChanged(Runnable listener) {
-        rotationListener = Objects.requireNonNull(listener);
     }
 
     /**

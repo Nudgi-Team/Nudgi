@@ -1,14 +1,11 @@
 # Nudgi
 
-## System Intent
+## Deployment Information
 
-A tile-based maze game where players race to be the first to collect all their treasures before their opponents. Players dodge enemies, collect powerups, and manipulate the maze along the way to ensure a smooth escape.
-
-## Development cycle information
-
-- Current cycle: 3
-- Cycle ends on: December 11
-- Cycle Intent: A tile-based maze game where players race to be the first to collect all their treasures before their opponents. Players dodge enemies, collect powerups, and manipulate the maze along the way to ensure a smooth escape.
+- [Download Inno Setup](https://jrsoftware.org/inno-setup) (lets you compile the .iss file)
+- _Deployment Date Pending_
+- Deployment Commands:
+    - `lwjgl3:packageWinX64` Packages the binary files for Windows. Compile the `installer.iss` file afterwards to produce an installer for these files.
 
 
 ## [Cycle Presentation (link)](https://docs.google.com/presentation/d/1lujlx4o7ZSniJ1sj3I-vtJx5iJyNXmYSMAwZDkNpIMk/edit?slide=id.p#slide=id.p "Cycle Presentation")
@@ -17,7 +14,7 @@ A tile-based maze game where players race to be the first to collect all their t
 
 ## [Reflection · Lessons Learned](https://docs.google.com/document/d/1O0x4PC4i8m6M8NbzNszMoR0KD0okovg0aZps05k7_Zs/edit?tab=t.0 "Lessons Learned")
 
-## [Final Status Report (link)](https://docs.google.com/document/d/1TpmEo5_RIWbkJKK6SQ_eZICXHlm4FKNI/edit "Last")
+## [Final Status Report (informational only)](https://docs.google.com/document/d/1TpmEo5_RIWbkJKK6SQ_eZICXHlm4FKNI/edit "Last")
 - Past status reports:
     - [Cycle 1 Report #1](https://docs.google.com/document/d/10v7Pbj6k7JzzrXYRHgn1d2ci_lSR2HV-/edit#heading=h.sikzabrle87h "Cycle 1 Status Report 1")
     - [Cycle 1 Report #2](https://docs.google.com/document/d/1Z5WFBWtPt5FA6oTMBvIoCHYWB1SKYJKe/edit "Cycle 1 Status Report 2")

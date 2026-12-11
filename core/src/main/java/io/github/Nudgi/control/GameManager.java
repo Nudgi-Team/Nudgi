@@ -78,7 +78,6 @@ public class GameManager implements Disposable, MessageHandler {
     private String shownStatus;
     private int myId = -1;
     private int turnId = -1;
-    private boolean devMode = false;
     private Consumer<Message> dispatcher;
     private int movement = 0;
 
@@ -90,7 +89,6 @@ public class GameManager implements Disposable, MessageHandler {
 
         StageManager.setStageMode(Mode.LOBBY);
         LobbyUI lobby = ui.getLobbyUI();
-        lobby.onDevModeClick(this::beginDevMode);
         lobby.onStartClick(() -> client.send(new StartNotification()));
         lobby.onHostClick(this::host);
         lobby.onJoinClick(this::join);
@@ -132,12 +130,6 @@ public class GameManager implements Disposable, MessageHandler {
             results[i] = new TreasureTileInfo(i, tiles.get(i).tile().getID());
         }
         return results;
-    }
-
-    private void beginDevMode() {
-        devMode = true;
-        host();
-        status = "Developer Mode";
     }
 
     private void startGame() {
@@ -184,9 +176,6 @@ public class GameManager implements Disposable, MessageHandler {
             try {
                 c.connect(host, GameServer.DEFAULT_PORT);
                 client = c;
-                if (devMode) {
-                    client.send(new StartNotification());
-                }
             } catch (IOException e) {
                 status = "Could not connect: " + e.getMessage();
                 started = false;
@@ -517,7 +506,7 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private boolean canMoveOnto(Tile tile) {
-        return eligibleMovement.contains(tile) && (devMode || (myTurn() && step == TurnStep.MOVING));
+        return eligibleMovement.contains(tile) && (myTurn() && step == TurnStep.MOVING);
     }
 
     private void handleTileClick(int targetID) {
@@ -531,7 +520,7 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void handleArrowClick(ShiftID sid) {
-        if ((!myTurn() || step != TurnStep.SHIFTING) && !devMode) { return; }
+        if (!myTurn() || step != TurnStep.SHIFTING) { return; }
         client.send(new ShiftMessage(sid));
     }
 

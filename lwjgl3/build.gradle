@@ -164,6 +164,37 @@ construo {
   }
 }
 
+tasks.register('packageLinuxTar', Tar) {
+  dependsOn('roastLinuxX64')
+  from(layout.buildDirectory.dir('construo/linuxX64/roast'))
+  from(layout.projectDirectory.file('build/resources/INSTALL'))
+  into('Nudgi')
+
+  archiveFileName.set("${appName}-linuxX64.tar.gz")
+  destinationDirectory.set(layout.buildDirectory.dir('construo/dist'))
+  compression = Compression.GZIP
+
+  filesMatching("**/${appName}") {
+    permissions { unix('rwxr-xr-x') }
+  }
+  filesMatching('**/runtime/bin/*') {
+    permissions { unix('rwxr-xr-x') }
+  }
+}
+
+tasks.register('compileWinX64', Exec) {
+  inputs.files(tasks.named('roastWinX64'))
+
+  def issFile = layout.settingsDirectory.file('installer.iss').asFile
+  inputs.file(issFile)
+
+  def outputDir = layout.buildDirectory.dir('construo/dist')
+  outputs.dir(outputDir)
+  def iscc = "C:\\Users\\user\\AppData\\Local\\Programs\\Inno Setup 7\\ISCC.exe"
+
+  commandLine iscc, "/O${outputDir.get().asFile.absolutePath}", issFile.absolutePath
+}
+
 // Equivalent to the jar task; here for compatibility with gdx-setup.
 tasks.register('dist') {
   dependsOn 'jar'

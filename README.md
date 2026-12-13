@@ -5,7 +5,8 @@
 - [Download Inno Setup](https://jrsoftware.org/inno-setup) (lets you compile the .iss file)
 - _Deployment Date Pending_
 - Deployment Commands:
-    - `lwjgl3:packageWinX64` Packages the binary files for Windows. Compile the `installer.iss` file afterwards to produce an installer for these files.
+    - `lwjgl3:compileWinX64` Generates the Windows installer. You may need to change the `iscc` path in lwjgl3/build.gradle to the actual path of ISCC.exe on your system.
+    - `lwjgl3:packageLinuxTar` Generates the Linux tar.gz file. This also bundles a small installation manual.
 
 
 ## [Cycle Presentation (link)](https://docs.google.com/presentation/d/1lujlx4o7ZSniJ1sj3I-vtJx5iJyNXmYSMAwZDkNpIMk/edit?slide=id.p#slide=id.p "Cycle Presentation")

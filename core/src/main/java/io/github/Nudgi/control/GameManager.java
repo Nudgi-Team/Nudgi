@@ -198,7 +198,6 @@ public class GameManager implements Disposable, MessageHandler {
             server.start();
             List<String> addresses = GameServer.getLanAddresses();
             ui.getLobbyUI().showHostAddresses(addresses);
-            System.out.println("Hosting. Others join with one of: " + addresses);
             connectTo("127.0.0.1"); // Lets the game start hosted "offline" so the game doesn't just freeze
         } catch (IOException e) {
             status = "Host failed: " + e.getMessage();
@@ -254,7 +253,6 @@ public class GameManager implements Disposable, MessageHandler {
 
     @Override
     public void onPlayerMoved(int from, PlayerMovedMessage m) {
-        System.out.println("SERVER RECEIVED PLAYER MOVE");
         Player player = playerManager.fetchPlayer(m.getPlayerID());
         TileInfo target = board.fetchTile(m.getTileID());
         board.movePlayer(player, target.pos());
@@ -397,7 +395,6 @@ public class GameManager implements Disposable, MessageHandler {
     private void handleMessage(String line) {
         try {
             Message msg = Message.deserialize(line);
-            System.out.println("Message received of type " + msg.getCategory());
             dispatcher.accept(msg);
         }
         catch (MessageDeserializationException e) {
@@ -424,14 +421,11 @@ public class GameManager implements Disposable, MessageHandler {
         for(Player player : playerManager){
             // A respawn for this player is already on its way, don't send another
             if (respawning.contains(player.getID())) continue;
-            for(Enemy enemy : enemyManager){
-
+            for(Enemy enemy : enemyManager) {
                 if (board.getPlayerPosition(player).equals(board.getEnemyPosition(enemy))){
-                    System.out.println("COLLISION! Player " + player.getID() + " hit Enemy " + enemy.id());
                     TileInfo target =
                         board.randomTile(List.of(not(info -> board.enemyWithinOneTile(info.pos()))))
                         .orElseGet(board::randomTile);
-                    System.out.println("RESPAWNING PLAYER");
 
                     respawning.add(player.getID());
                     client.send(new PlayerRespawnedMessage(player.getID(), target.tile().getID()));
@@ -445,9 +439,7 @@ public class GameManager implements Disposable, MessageHandler {
 
     private void moveEnemies(){
         if(server != null){
-            System.out.println("MOVING ENEMIES");
             for(Enemy enemy : enemyManager){
-                System.out.println("Moving Enemy: " + enemy.id());
                 Vector2 target = enemy.move(board);
                 client.send(new EnemyMovedMessage(enemy.id(), board.fetchTile(target).getID()));
             }
@@ -477,7 +469,6 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void landedOnTreasure(Player p, int treasure) {
-        System.out.println("Landed on treasure " + (treasure + 1));
         if (p.canCollectTreasure(treasure)) {
             client.send(new TreasureMessage(myId, Delta.COLLECT));
         }

@@ -167,7 +167,7 @@ construo {
 tasks.register('packageLinuxTar', Tar) {
   dependsOn('roastLinuxX64')
   from(layout.buildDirectory.dir('construo/linuxX64/roast'))
-  from(layout.projectDirectory.file('build/resources/INSTALL'))
+  from(layout.settingsDirectory.file('INSTALL'))
   into('Nudgi')
 
   archiveFileName.set("${appName}-linuxX64.tar.gz")
@@ -175,9 +175,6 @@ tasks.register('packageLinuxTar', Tar) {
   compression = Compression.GZIP
 
   filesMatching("**/${appName}") {
-    permissions { unix('rwxr-xr-x') }
-  }
-  filesMatching('**/runtime/bin/*') {
     permissions { unix('rwxr-xr-x') }
   }
 }

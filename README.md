@@ -1,14 +1,11 @@
 # Nudgi
 
-## System Intent
+## Deployment Information
 
-A tile-based maze game where players race to be the first to collect all their treasures before their opponents. Players dodge enemies, collect powerups, and manipulate the maze along the way to ensure a smooth escape.
-
-## Development cycle information
-
-- Current cycle: 3
-- Cycle ends on: December 11
-- Cycle Intent: A tile-based maze game where players race to be the first to collect all their treasures before their opponents. Players dodge enemies, collect powerups, and manipulate the maze along the way to ensure a smooth escape.
+- [Download Inno Setup](https://jrsoftware.org/inno-setup) (lets you compile the .iss file)
+- _Deployment Date Pending_
+- Deployment Commands:
+    - `lwjgl3:packageWinX64` Packages the binary files for Windows. Compile the `installer.iss` file afterwards to produce an installer for these files.
 
 
 ## [Cycle Presentation (link)](https://docs.google.com/presentation/d/1lujlx4o7ZSniJ1sj3I-vtJx5iJyNXmYSMAwZDkNpIMk/edit?slide=id.p#slide=id.p "Cycle Presentation")
@@ -17,7 +14,7 @@ A tile-based maze game where players race to be the first to collect all their t
 
 ## [Reflection · Lessons Learned](https://docs.google.com/document/d/1O0x4PC4i8m6M8NbzNszMoR0KD0okovg0aZps05k7_Zs/edit?tab=t.0 "Lessons Learned")
 
-## [Final Status Report (link)](https://docs.google.com/document/d/1TpmEo5_RIWbkJKK6SQ_eZICXHlm4FKNI/edit "Last")
+## [Final Status Report (informational only)](https://docs.google.com/document/d/1TpmEo5_RIWbkJKK6SQ_eZICXHlm4FKNI/edit "Last")
 - Past status reports:
     - [Cycle 1 Report #1](https://docs.google.com/document/d/10v7Pbj6k7JzzrXYRHgn1d2ci_lSR2HV-/edit#heading=h.sikzabrle87h "Cycle 1 Status Report 1")
     - [Cycle 1 Report #2](https://docs.google.com/document/d/1Z5WFBWtPt5FA6oTMBvIoCHYWB1SKYJKe/edit "Cycle 1 Status Report 2")
@@ -31,19 +28,6 @@ A tile-based maze game where players race to be the first to collect all their t
   
 ## Design Docs - [Template (link)](https://docs.google.com/document/d/15QqPoigbQFneIwy-A7bhc5gTs5FZ6y1akalJa--ZtyA/edit?tab=t.0 "Design Doc Template (copy to use)")
 
-### Active
-
-- [Host/Join UI](https://docs.google.com/document/d/1s2kllPNH_EcAKvzTRT19EyOp7k7W8CV777eENB2xZEA/edit?tab=t.0 "Host/Join UI")
-- [Base UI](https://docs.google.com/document/d/1bDgrbJj6tfwLwSompJQ12qWnkeK2Jm4jvPCQNOoQ4E0/edit?tab=t.0 "Base UI")
-- [Animations&Sounds](https://docs.google.com/document/d/1FGEVaCNDKfBXMReq8QU0LQA8Xa6SYYYiUxYdnALowWQ/edit?tab=t.0 "Animations&Sounds")
-
-### Nearly complete, awaiting signature
-
-- [Networking](https://docs.google.com/document/d/1cYPA4q9LnDdrBZfG6j8ssU3RWGEOsGjf7tDeN-X2v-A/edit?tab=t.0 "Networking")
-- [Enemies](https://docs.google.com/document/d/1dX7O7lUW2KOnatMYAExGsDEV2lOmd2zjUcCB1ltucm0/edit?tab=t.0 "Enemies")
-- [Treasure](https://docs.google.com/document/d/18vZ_ndwaJ78zIjhK0ZYcd0S8GAxvvKCrjdHLbsWWsec/edit?tab=t.0 "Treasures")
-- [Powerups](https://docs.google.com/document/d/1OhnZyk5g_jWgIjxDEeMKImv6NGtRK4GTMBCFvDJWqMQ/edit?tab=t.0 "Powerups")
-
 ### Completed
 
 - [Board Generation](https://docs.google.com/document/d/1zmD4rErnJfma34ZQIkqu5GK1MK8kTl2Em-iosYw3BMw/edit?tab=t.0 "Board Generation")
@@ -51,6 +35,16 @@ A tile-based maze game where players race to be the first to collect all their t
 - [Player Movement](https://docs.google.com/document/d/1xKP9NifVkKyYLq4-aHesP8PpuBHuFJWMUUbH6KvO2oY/edit?tab=t.0 "Player Movement")
 - [Win Condition](https://docs.google.com/document/d/10vQhCBvmNac5hzISVDdFBYvCG_S7UgLJT743wtbF7Sg/edit?tab=t.0 "Win Condition")
 - [Turn Management](https://docs.google.com/document/d/1NOCoOTdKG_9spo3uMet2lnwfgNiNHnXw6t-LcNTdTH8/edit?tab=t.0 "Turn Management")
+- [Networking](https://docs.google.com/document/d/1cYPA4q9LnDdrBZfG6j8ssU3RWGEOsGjf7tDeN-X2v-A/edit?tab=t.0 "Networking")
+- [Enemies](https://docs.google.com/document/d/1dX7O7lUW2KOnatMYAExGsDEV2lOmd2zjUcCB1ltucm0/edit?tab=t.0 "Enemies")
+- [Treasure](https://docs.google.com/document/d/18vZ_ndwaJ78zIjhK0ZYcd0S8GAxvvKCrjdHLbsWWsec/edit?tab=t.0 "Treasures")
+- [Powerups](https://docs.google.com/document/d/1OhnZyk5g_jWgIjxDEeMKImv6NGtRK4GTMBCFvDJWqMQ/edit?tab=t.0 "Powerups")
+
+### Archived
+
+- [Host/Join UI](https://docs.google.com/document/d/1s2kllPNH_EcAKvzTRT19EyOp7k7W8CV777eENB2xZEA/edit?tab=t.0 "Host/Join UI")
+- [Base UI](https://docs.google.com/document/d/1bDgrbJj6tfwLwSompJQ12qWnkeK2Jm4jvPCQNOoQ4E0/edit?tab=t.0 "Base UI")
+- [Animations&Sounds](https://docs.google.com/document/d/1FGEVaCNDKfBXMReq8QU0LQA8Xa6SYYYiUxYdnALowWQ/edit?tab=t.0 "Animations&Sounds")
 
 ## Meeting Summaries - [Template (link)](https://docs.google.com/document/d/1YBH1sPN3Tn1IL58iR_LdvnfkF7CgVUHUkOxGYOes0Q4/edit?tab=t.0 "Meeting Summary Template (copy to use)")
 

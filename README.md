@@ -55,6 +55,7 @@
 
 - [Cycle 1 Memo](https://docs.google.com/document/d/11X68KhohXunDtpZlt4ODHg8469bjzNLYae0Ar7IJ_Kc/edit?tab=t.0 "Cycle 1 Memo")
 - [Cycle 2 Memo](https://docs.google.com/document/d/1b4CptE4mUqU6Z7YQX7u5kslK-W1pIQQ3VsJbsEuh9R0/edit?tab=t.0 "Cycle 2 Memo")
+- [Cycle 3 Memo](https://docs.google.com/document/d/1oNsLSnSPGDC6I8m4HSPGCZkx_YRaII7DbzOfKrekaxM/edit?tab=t.0 "Cycle 3 Memo")
 
 ## LibGDX project information
 

@@ -78,7 +78,6 @@ public class GameManager implements Disposable, MessageHandler {
     private String shownStatus;
     private int myId = -1;
     private int turnId = -1;
-    private boolean devMode = false;
     private Consumer<Message> dispatcher;
     private int movement = 0;
 
@@ -90,7 +89,6 @@ public class GameManager implements Disposable, MessageHandler {
 
         StageManager.setStageMode(Mode.LOBBY);
         LobbyUI lobby = ui.getLobbyUI();
-        lobby.onDevModeClick(this::beginDevMode);
         lobby.onStartClick(() -> client.send(new StartNotification()));
         lobby.onHostClick(this::host);
         lobby.onJoinClick(this::join);
@@ -132,12 +130,6 @@ public class GameManager implements Disposable, MessageHandler {
             results[i] = new TreasureTileInfo(i, tiles.get(i).tile().getID());
         }
         return results;
-    }
-
-    private void beginDevMode() {
-        devMode = true;
-        host();
-        status = "Developer Mode";
     }
 
     private void startGame() {
@@ -184,9 +176,6 @@ public class GameManager implements Disposable, MessageHandler {
             try {
                 c.connect(host, GameServer.DEFAULT_PORT);
                 client = c;
-                if (devMode) {
-                    client.send(new StartNotification());
-                }
             } catch (IOException e) {
                 status = "Could not connect: " + e.getMessage();
                 started = false;
@@ -209,7 +198,6 @@ public class GameManager implements Disposable, MessageHandler {
             server.start();
             List<String> addresses = GameServer.getLanAddresses();
             ui.getLobbyUI().showHostAddresses(addresses);
-            System.out.println("Hosting. Others join with one of: " + addresses);
             connectTo("127.0.0.1"); // Lets the game start hosted "offline" so the game doesn't just freeze
         } catch (IOException e) {
             status = "Host failed: " + e.getMessage();
@@ -265,7 +253,6 @@ public class GameManager implements Disposable, MessageHandler {
 
     @Override
     public void onPlayerMoved(int from, PlayerMovedMessage m) {
-        System.out.println("SERVER RECEIVED PLAYER MOVE");
         Player player = playerManager.fetchPlayer(m.getPlayerID());
         TileInfo target = board.fetchTile(m.getTileID());
         board.movePlayer(player, target.pos());
@@ -408,7 +395,6 @@ public class GameManager implements Disposable, MessageHandler {
     private void handleMessage(String line) {
         try {
             Message msg = Message.deserialize(line);
-            System.out.println("Message received of type " + msg.getCategory());
             dispatcher.accept(msg);
         }
         catch (MessageDeserializationException e) {
@@ -435,14 +421,11 @@ public class GameManager implements Disposable, MessageHandler {
         for(Player player : playerManager){
             // A respawn for this player is already on its way, don't send another
             if (respawning.contains(player.getID())) continue;
-            for(Enemy enemy : enemyManager){
-
+            for(Enemy enemy : enemyManager) {
                 if (board.getPlayerPosition(player).equals(board.getEnemyPosition(enemy))){
-                    System.out.println("COLLISION! Player " + player.getID() + " hit Enemy " + enemy.id());
                     TileInfo target =
                         board.randomTile(List.of(not(info -> board.enemyWithinOneTile(info.pos()))))
                         .orElseGet(board::randomTile);
-                    System.out.println("RESPAWNING PLAYER");
 
                     respawning.add(player.getID());
                     client.send(new PlayerRespawnedMessage(player.getID(), target.tile().getID()));
@@ -456,9 +439,7 @@ public class GameManager implements Disposable, MessageHandler {
 
     private void moveEnemies(){
         if(server != null){
-            System.out.println("MOVING ENEMIES");
             for(Enemy enemy : enemyManager){
-                System.out.println("Moving Enemy: " + enemy.id());
                 Vector2 target = enemy.move(board);
                 client.send(new EnemyMovedMessage(enemy.id(), board.fetchTile(target).getID()));
             }
@@ -488,7 +469,6 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void landedOnTreasure(Player p, int treasure) {
-        System.out.println("Landed on treasure " + (treasure + 1));
         if (p.canCollectTreasure(treasure)) {
             client.send(new TreasureMessage(myId, Delta.COLLECT));
         }
@@ -517,7 +497,7 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private boolean canMoveOnto(Tile tile) {
-        return eligibleMovement.contains(tile) && (devMode || (myTurn() && step == TurnStep.MOVING));
+        return eligibleMovement.contains(tile) && (myTurn() && step == TurnStep.MOVING);
     }
 
     private void handleTileClick(int targetID) {
@@ -531,7 +511,7 @@ public class GameManager implements Disposable, MessageHandler {
     }
 
     private void handleArrowClick(ShiftID sid) {
-        if ((!myTurn() || step != TurnStep.SHIFTING) && !devMode) { return; }
+        if (!myTurn() || step != TurnStep.SHIFTING) { return; }
         client.send(new ShiftMessage(sid));
     }
 

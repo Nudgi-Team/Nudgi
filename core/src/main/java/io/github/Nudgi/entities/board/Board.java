@@ -30,7 +30,7 @@ public final class Board {
     private final Vector2 gridSize;
     private final Map<Direction, ShiftID[]> arrows = new EnumMap<>(Direction.class);
 
-    private BiConsumer<TileInfo, Boolean> tileMovedListener = (_, _) -> {};
+    private BiConsumer<TileInfo, Boolean> tileMovedListener = (_1, _2) -> {};
 
     public Board(int sizeX, int sizeY){
         gridSize = new Vector2(sizeX, sizeY);

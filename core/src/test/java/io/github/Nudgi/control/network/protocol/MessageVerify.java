@@ -52,7 +52,7 @@ public class MessageVerify {
 
     private void checkConstructor(Class<? extends Message> clazz, Set<String> initErrors) {
         try { findConstructor(clazz); }
-        catch (NoSuchMethodException _) {
+        catch (NoSuchMethodException _1) {
             initErrors.add("error: no matching constructor found for " + clazz
             + " (see Javadoc for constructor requirements)");
         }

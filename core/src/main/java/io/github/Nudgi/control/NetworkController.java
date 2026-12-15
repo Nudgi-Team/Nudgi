@@ -66,7 +66,7 @@ public class NetworkController {
 
     private void dispatch(Message msg) {
         switch(msg) {
-            case null                     -> System.out.println("null message - no effect");
+            case null                     -> {}
             case PlayerMovedMessage m     -> handler.onPlayerMoved(id, m);
             case PlayerRespawnedMessage m -> handler.onPlayerRespawned(id, m);
             case EnemyMovedMessage m      -> handler.onEnemyMoved(id, m);
@@ -81,8 +81,8 @@ public class NetworkController {
             case NewPlayerMessage m       -> handler.onNewPlayer(id, m);
             case PowerUpMessage m         -> handler.onPowerUp(id, m);
             case PowerUpPlacedMessage m   -> handler.onPowerUpPlaced(id, m);
-            case FullNotification _       -> handler.onFull(id);
-            case StartNotification _      -> handler.onStart(id);
+            case FullNotification _1      -> handler.onFull(id);
+            case StartNotification _1     -> handler.onStart(id);
             
         }
     }

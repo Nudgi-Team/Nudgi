@@ -1,0 +1,9 @@
+The game comes pre-compiled and ready to go.
+
+Executing the "Nudgi" file within this folder launches the game. This can be done
+either via your file manager, or by navigating to this folder in your terminal, and running
+the following:
+> ./Nudgi
+
+Note: If a "permission denied" error occurs, run the following, then try the above again:
+> chmod +x Nudgi

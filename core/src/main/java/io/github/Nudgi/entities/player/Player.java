@@ -100,7 +100,6 @@ public class Player {
      */
     public void collectTreasure() {
         moveTop(treasuresToHunt, treasuresCollected);
-        System.out.println("Treasure collected!");
     }
 
     private OptionalInt nextFreePowerSlot() {

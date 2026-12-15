@@ -171,13 +171,13 @@ public final class BoardUI implements Disposable, Showable {
 
     public void onTileClicked(IntConsumer action) {
         for (var tileUI : tileUIElements.values()) {
-            tileUI.listener.switchAction(_ -> action.accept(tileUI.tile.getID()));
+            tileUI.listener.switchAction(_1 -> action.accept(tileUI.tile.getID()));
         }
     }
 
     public void onArrowClicked(Consumer<ShiftID> action) {
         for (var arrowUI : arrowUIElements) {
-            arrowUI.listener.switchAction(_ -> action.accept(arrowUI.shiftArrowID));
+            arrowUI.listener.switchAction(_1 -> action.accept(arrowUI.shiftArrowID));
         }
     }
 
@@ -374,11 +374,12 @@ public final class BoardUI implements Disposable, Showable {
                 case TreasureTransition(var treasure, var added) when added -> spawnTreasure(treasure);
 
                 // removed
-                case PlayerTransition _  when !tile.hasPlayer() -> playerImage.nullify();
-                case EnemyTransition(var enemy, var _) when !tile.hasEnemyType(enemy.type()) -> nullifyEnemy(enemy);
-                case PowerUpTransition _  -> powerUpImage.nullify();
-                case TreasureTransition _ -> treasureImage.nullify();
-                case EnemyTransition _, PlayerTransition _ -> {}
+                case PlayerTransition _1  when !tile.hasPlayer() -> playerImage.nullify();
+                case EnemyTransition(var enemy, var _1) when !tile.hasEnemyType(enemy.type()) -> nullifyEnemy(enemy);
+                case PowerUpTransition _1  -> powerUpImage.nullify();
+                case TreasureTransition _1 -> treasureImage.nullify();
+                case EnemyTransition _1 -> {}
+                case PlayerTransition _1 -> {}
             }
         }
 
